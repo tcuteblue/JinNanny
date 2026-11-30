@@ -278,15 +278,16 @@ button:disabled{cursor:not-allowed;opacity:.58;filter:saturate(.65);transform:no
 
 .form-section-title{font-weight:800;color:#8a5d24;border-bottom:1px solid #f0dfc2;padding:9px 0;margin:15px 0 12px}.weekday-options,.role-options{display:flex;gap:8px;flex-wrap:wrap}.weekday-options label,.role-options label{display:flex;align-items:center;gap:5px;background:#fff8e9;border:1px solid #f0dfc2;border-radius:10px;padding:7px 9px;font-size:13px}.weekday-options input,.role-options input{width:auto}.profile-summary{background:#fffaf0;border:1px solid #f0dfc2;border-radius:15px;padding:13px;margin:12px 0}.profile-tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.profile-tags span{background:#fff0c8;border-radius:20px;padding:5px 9px;font-size:12px;color:#79551f}.profile-summary p{font-size:13px;line-height:1.7;color:#785d42}.contact-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #f1e6d5}.contact-row>div:first-child{min-width:0}.contact-row small{color:#8b755d}.audit-list{display:flex;flex-direction:column;gap:0}.audit-row{padding:11px 0;border-bottom:1px solid #f1e6d5;display:flex;flex-direction:column;gap:4px}.audit-row:last-child{border-bottom:0}.audit-row small{color:var(--muted);font-size:11px}.device-presence{font-size:12px;color:#9a6a15;padding:3px 2px 7px;text-align:right}
 
-.home-summary-head{flex-wrap:wrap}
-.home-month-control{display:flex;align-items:center;gap:7px;flex:none}
-.home-month-arrow{width:36px;height:36px;border:1px solid #eadcc7;border-radius:11px;background:#fff;color:#795b3a;font-size:22px;line-height:1;display:grid;place-items:center}
-.home-month-arrow:active,.home-month-picker:active{transform:scale(.97)}
-.home-month-current{border:0;background:transparent;color:var(--ink);font-weight:800;text-align:center;padding:2px 4px;min-width:112px}
-.home-month-current strong{display:block;font-size:15px;white-space:nowrap}
-.home-month-current small{display:block;color:#a17945;font-size:10px;font-weight:600;margin-top:2px}
-.home-month-picker{position:relative;width:36px;height:36px;display:grid;place-items:center;border:1px solid #eadcc7;border-radius:11px;background:#fff;color:#795b3a;font-size:17px;overflow:hidden;flex:none}
-.home-month-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.home-summary-head{display:block}
+.home-month-control{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:9px;width:100%;margin-top:14px}
+.home-month-arrow{width:100%;height:46px;border:1px solid #eadcc7;border-radius:11px;background:#fff;color:#795b3a;font-size:24px;line-height:1;display:grid;place-items:center}
+.home-month-arrow:active,.home-month-select:active,.home-month-return:active{transform:scale(.98)}
+.home-month-select{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:46px;min-width:0;border:1px solid #eadcc7;border-radius:11px;background:#fffaf2;color:var(--ink);font-weight:800;text-align:center;padding:0 12px;overflow:hidden}
+.home-month-select strong{font-size:16px;white-space:nowrap}
+.home-month-select .home-month-calendar{font-size:18px;line-height:1}
+.home-month-select input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.home-month-return{grid-column:1/-1;justify-self:center;display:inline-flex;align-items:center;gap:6px;margin-top:1px;padding:6px 13px;border:1px solid #e8d7b9;border-radius:20px;background:#fffaf0;color:#8a5a16;font-size:12px;font-weight:750}
+.home-month-return[hidden]{display:none}
 .amount-calculator-dock{position:fixed;left:0;right:0;bottom:0;z-index:35;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#fffaf1f2,#fff8eafa);border-top:1px solid #e9d7ba;box-shadow:0 -8px 28px #56361c22;backdrop-filter:blur(12px)}
 .amount-calculator-inner{width:min(540px,100%);margin:0 auto}
 .amount-calculator-display{border:1px solid #eadcc7;border-radius:12px;background:#fff;padding:7px 12px;margin-bottom:7px;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -304,11 +305,15 @@ button:disabled{cursor:not-allowed;opacity:.58;filter:saturate(.65);transform:no
 .modal-backdrop.calculator-visible{align-items:flex-start;justify-content:center;padding-top:10px;padding-bottom:calc(365px + env(safe-area-inset-bottom));overflow-y:auto}
 .modal-backdrop.calculator-visible .modal{max-height:calc(100dvh - 385px - env(safe-area-inset-bottom));margin:0 auto}
 @media(max-width:620px){
- .home-summary-head{align-items:flex-start;flex-direction:column}
- .home-month-control{gap:4px;align-self:flex-end}
- .home-month-arrow,.home-month-picker{width:33px;height:33px}
- .home-month-current{min-width:98px}
- .home-month-current strong{font-size:14px}
+ .home-summary-head{align-items:stretch;flex-direction:column}
+ .home-summary-head>div:first-child{width:100%}
+ .home-month-control{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:8px;width:100%;align-self:stretch}
+ .home-month-arrow{width:100%;height:44px;font-size:24px}
+ .home-month-select{width:100%;height:44px;min-width:0;justify-content:center}
+ .home-month-select strong{font-size:15px}
+ .home-month-select .home-month-calendar{font-size:17px}
+ .home-month-return{grid-column:1/-1;justify-self:center;margin-top:2px}
+ .home-month-return[hidden]{display:none}
  .modal-backdrop.calculator-visible{padding-top:8px;padding-left:9px;padding-right:9px;padding-bottom:calc(365px + env(safe-area-inset-bottom))}
  .modal-backdrop.calculator-visible .modal{max-height:calc(100dvh - 385px - env(safe-area-inset-bottom));padding:15px}
  .amount-calculator-dock{padding-left:9px;padding-right:9px}
@@ -791,7 +796,7 @@ function renderHome() {
       <div class="home-controls"><button class="primary" data-action="add-child">＋ 新增孩童</button><button class="tab ${!showArchived?'active':''}" data-action="show-active">收托中（${active.length}）</button><button class="tab ${showArchived?'active':''}" data-action="show-archived">已離托（${archived.length}）</button></div>
       ${list.length?`<div class="children-grid">${list.map(c=>`<button class="child-card" data-action="open-child" data-id="${esc(c.id)}"><span class="child-avatar">${showArchived?'📁':'🧸'}</span><span><strong>${esc(c.name)}</strong><small>${showArchived?'已離托・點選查看歷史':'點選進入孩童帳務'}</small></span></button>`).join('')}</div>`:`<div class="empty">${showArchived?'目前沒有已離托的孩童。':'尚未新增孩童，按右上方「新增孩童」開始建立資料。'}</div>`}
     </section>
-    <section class="panel"><div class="section-head home-summary-head"><div><h3>工作室收支概況</h3><div class="subtle">查看指定月份的收入、支出及結餘</div></div><div class="home-month-control"><button type="button" class="home-month-arrow" data-action="home-prev-month" aria-label="上個月" title="上個月">‹</button><button type="button" class="home-month-current" data-action="home-current-month" title="點擊回到本月"><strong>${homeMonthLabel(overviewMonth)}</strong><small>${overviewMonth===thisMonth()?'目前是本月':'點擊回到本月'}</small></button><label class="home-month-picker" title="選擇年份及月份" aria-label="選擇年份及月份">📅<input type="month" id="homeMonthPicker" value="${esc(overviewMonth)}" aria-label="選擇年份及月份"></label><button type="button" class="home-month-arrow" data-action="home-next-month" aria-label="下個月" title="下個月">›</button></div></div>
+    <section class="panel"><div class="section-head home-summary-head"><div><h3>工作室收支概況</h3><div class="subtle">查看指定月份的收入、支出及結餘</div></div><div class="home-month-control"><button type="button" class="home-month-arrow" data-action="home-prev-month" aria-label="上個月" title="上個月">‹</button><label class="home-month-select" title="點擊選擇年份及月份"><strong>${homeMonthLabel(overviewMonth)}</strong><span class="home-month-calendar" aria-hidden="true">▦</span><input type="month" id="homeMonthPicker" value="${esc(overviewMonth)}" aria-label="選擇年份及月份"></label><button type="button" class="home-month-arrow" data-action="home-next-month" aria-label="下個月" title="下個月">›</button><button type="button" class="home-month-return" data-action="home-current-month" ${overviewMonth===thisMonth()?'hidden':''}>↩ 回到本月</button></div></div>
       <div class="summary-grid"><div class="summary-card"><span>原始收入</span><strong class="income">${money(income)}</strong></div><div class="summary-card"><span>支出／退費</span><strong class="expense">${money(expenses)}</strong></div><div class="summary-card"><span>原始結餘</span><strong class="net">${money(income-expenses)}</strong></div></div>
       ${renderHomeSettlementSummary(income,overviewMonth)}
     </section>
