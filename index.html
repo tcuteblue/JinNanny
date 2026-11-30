@@ -296,7 +296,27 @@ const APP_NAME = '工作室收入記帳';
 const $ = (selector, root=document) => root.querySelector(selector);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const money = value => 'NT$' + Number(value || 0).toLocaleString('zh-TW', {maximumFractionDigits:0});
-const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const TAIPEI_TIME_ZONE = 'Asia/Taipei';
+function taipeiDateParts(value=new Date()) {
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  const parts = new Intl.DateTimeFormat('en-CA', {timeZone:TAIPEI_TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+  const out = {}; parts.forEach(x => { if (x.type !== 'literal') out[x.type] = x.value; });
+  return {year:Number(out.year),month:Number(out.month),day:Number(out.day)};
+}
+function normalizeDateOnly(value) {
+  if (value === null || value === undefined || value === '') return '';
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const parts = taipeiDateParts(value);
+  return parts ? `${parts.year}-${String(parts.month).padStart(2,'0')}-${String(parts.day).padStart(2,'0')}` : '';
+}
+function formatTaipeiDateTime(value, options={}) {
+  if (!value) return '';
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('zh-TW', {timeZone:TAIPEI_TIME_ZONE,...options}).format(d);
+}
+const today = () => normalizeDateOnly(new Date());
 const thisMonth = () => today().slice(0,7);
 const uid = prefix => prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
 let state = {children:[],contacts:[],audit:[],transactions:[],notes:[],categories:[],settings:{}};
@@ -347,6 +367,18 @@ function readLocalCache() {
     return null;
   }
 }
+const PENDING_TX_KEY='studioIncomePendingTransactions.v1';
+const BACKUP_PENDING_KEY='studioIncomeBackupPending.v1';
+let transactionSyncBusy=false;
+let backupSyncBusy=false;
+let backupRequestVersion=0;
+function readPendingTransactions(){try{const v=JSON.parse(localStorage.getItem(PENDING_TX_KEY)||'[]');return Array.isArray(v)?v:[];}catch(_){return [];}}
+function writePendingTransactions(list){try{localStorage.setItem(PENDING_TX_KEY,JSON.stringify(list));}catch(e){console.warn('待同步紀錄無法寫入本機',e);showToast('本機同步佇列儲存失敗，請確認裝置儲存空間。');}}
+function mergePendingTransactions(target){const pending=readPendingTransactions();pending.forEach(item=>{const op=item&&item.op;if(!op||!op.data)return;const id=String(op.data.id||'');if(!id)return;if(op.kind==='saveTransaction'){const i=target.transactions.findIndex(x=>String(x.id)===id);if(i>=0)target.transactions[i]={...target.transactions[i],...op.data};else target.transactions.push(op.data);}else if(op.kind==='deleteTransaction'){target.transactions=target.transactions.filter(x=>String(x.id)!==id);}});return target;}
+function queueTransactionMutation(op){const list=readPendingTransactions();const id=String(op.data&&op.data.id||'');const key=op.kind+':'+id;const index=list.findIndex(x=>x.key===key);const item={key,op,queuedAt:new Date().toISOString()};if(index>=0)list[index]=item;else list.push(item);writePendingTransactions(list);}
+async function requestCloudBackup(){backupRequestVersion++;try{localStorage.setItem(BACKUP_PENDING_KEY,'1');}catch(_){}if(backupSyncBusy||!navigator.onLine)return;backupSyncBusy=true;try{while(navigator.onLine){const version=backupRequestVersion;const r=await api('backup');if(!r||!r.ok)throw new Error(r&&r.message||'雲端備份未完成');if(version===backupRequestVersion){localStorage.removeItem(BACKUP_PENDING_KEY);break;}}}catch(e){setSyncStatus('☁️ 資料已同步，雲端備份待重試','loading');}finally{backupSyncBusy=false;}}
+async function flushTransactionQueue(){if(transactionSyncBusy||!navigator.onLine||!cloudReady)return;transactionSyncBusy=true;try{let list=readPendingTransactions();while(list.length&&navigator.onLine){const item=list[0];const payload=base64UrlEncode(JSON.stringify({ops:[item.op]}));const result=await api('mutate',{data:payload});if(!result||!result.ok)throw new Error(result&&result.error||'雲端寫入失敗');list=readPendingTransactions().filter(x=>x.key!==item.key);writePendingTransactions(list);await requestCloudBackup();}if(!list.length)setSyncStatus('☁️ 雲端資料已同步','ok');}catch(e){setSyncStatus('⚠️ 紀錄已保存在本機，雲端將自動補傳','offline');}finally{transactionSyncBusy=false;}}
+function saveTransactionLocalFirst(tx){tx={...tx,date:normalizeDateOnly(tx.date)};if(!tx.date)throw new Error('收支日期格式不正確，請重新選擇日期。');const index=state.transactions.findIndex(x=>String(x.id)===String(tx.id));if(index>=0)state.transactions[index]={...state.transactions[index],...tx};else state.transactions.push(tx);saveLocalCache();queueTransactionMutation({kind:'saveTransaction',data:tx});closeModal();render();showToast('收支紀錄已先儲存在本機，正在背景同步雲端');flushTransactionQueue();}
 function setSyncStatus(message,kind='loading') {
   syncStatusText=message;syncStatusKind=kind;
   const el=$('#syncStatus');
@@ -511,7 +543,7 @@ async function apiMutation(ops) {
   const data = base64UrlEncode(JSON.stringify({ops}));
   const result = await api('mutate',{data});
   if (!result.ok) throw new Error(result.error || '雲端寫入失敗。');
-  if (!result.backupOk) showToast(result.backupMessage || '資料已寫入試算表，但自動備份未完成。');
+  requestCloudBackup();
   try { await loadState(false); }
   catch (refreshErr) { showToast('雲端已回覆寫入成功，但畫面重新讀取失敗；請按重新整理確認最新資料。'); }
   return result;
@@ -520,6 +552,7 @@ async function loadState(showNotice=true) {
   const result = await api('bootstrap');
   if (!result.ok) throw new Error(result.error || '讀取雲端資料失敗。');
   state = normalizeState(result.state || {});
+  mergePendingTransactions(state);
   cloudReady = true;
   saveLocalCache();
   setSyncStatus('☁️ 雲端資料已同步', 'ok');
@@ -527,6 +560,17 @@ async function loadState(showNotice=true) {
   render();
 }
 function normalizeState(s) {
+  const normalizeDateTree = value => {
+    if (Array.isArray(value)) return value.map(normalizeDateTree);
+    if (!value || typeof value !== 'object') return value;
+    const out = {};
+    Object.keys(value).forEach(key => {
+      const item = value[key];
+      if (['date','birthDate','startDate','profileConfirmedAt','pickupStart','pickupEnd'].includes(key) && item) out[key] = normalizeDateOnly(item);
+      else out[key] = normalizeDateTree(item);
+    });
+    return out;
+  };
   const rawCats=Array.isArray(s.categories)?s.categories:[];
   // 將舊版每位孩童各自的項目合併成全體共用項目；舊識別碼保留為停用別名，供歷史紀錄編輯使用。
   const ordered=rawCats.slice().sort((a,b)=>{
@@ -550,7 +594,7 @@ function normalizeState(s) {
     const incomeSort=categories.filter(c=>c.type==='income').reduce((max,c)=>Math.max(max,Number(c.sort)||0),0);
     categories.push({id:'cat_childcare_fee',childId:'*',type:'income',name:'托育費',sort:incomeSort+10,active:true});
   }
-  return {children:Array.isArray(s.children)?s.children:[],contacts:Array.isArray(s.contacts)?s.contacts:[],audit:Array.isArray(s.audit)?s.audit:[],transactions:Array.isArray(s.transactions)?s.transactions:[],notes:Array.isArray(s.notes)?s.notes:[],categories,settings:s.settings||{}};
+  return {children:normalizeDateTree(Array.isArray(s.children)?s.children:[]),contacts:normalizeDateTree(Array.isArray(s.contacts)?s.contacts:[]),audit:Array.isArray(s.audit)?s.audit:[],transactions:normalizeDateTree(Array.isArray(s.transactions)?s.transactions:[]),notes:normalizeDateTree(Array.isArray(s.notes)?s.notes:[]),categories,settings:normalizeDateTree(s.settings||{})};
 }
 function showToast(message) {
   const root=$('#toastRoot'); root.innerHTML=`<div class="toast">${esc(message)}</div>`;
@@ -618,11 +662,11 @@ function renderHome() {
 }
 function renderRecentAudit(){
   const rows=(state.audit||[]).slice().sort((a,b)=>String(b.timestamp||'').localeCompare(String(a.timestamp||''))).slice(0,5);
-  return `<section class="panel"><div class="section-head"><div><h3>🕘 最近異動</h3><div class="subtle">永久保存系統異動紀錄</div></div><button class="soft small" data-action="audit-all">查看全部 ›</button></div>${rows.length?`<div class="audit-list">${rows.map(a=>`<div class="audit-row"><strong>${esc(a.summary||a.entityType||'資料異動')}</strong><small>${esc(a.timestamp?new Date(a.timestamp).toLocaleString('zh-TW'):'')}</small></div>`).join('')}</div>`:'<div class="empty">目前尚無異動紀錄。</div>'}</section>`;
+  return `<section class="panel"><div class="section-head"><div><h3>🕘 最近異動</h3><div class="subtle">永久保存系統異動紀錄</div></div><button class="soft small" data-action="audit-all">查看全部 ›</button></div>${rows.length?`<div class="audit-list">${rows.map(a=>`<div class="audit-row"><strong>${esc(a.summary||a.entityType||'資料異動')}</strong><small>${esc(a.timestamp?formatTaipeiDateTime(a.timestamp):'')}</small></div>`).join('')}</div>`:'<div class="empty">目前尚無異動紀錄。</div>'}</section>`;
 }
 function renderAudit(){
   currentPage='audit'; const rows=(state.audit||[]).slice().sort((a,b)=>String(b.timestamp||'').localeCompare(String(a.timestamp||'')));
-  shell(`<section class="panel"><div class="section-head"><div><button class="soft small" data-action="back-home">← 返回首頁</button><h2 style="margin-top:10px">🕘 全部異動紀錄</h2><div class="subtle">永久保存，不設定筆數上限</div></div></div>${rows.length?`<div class="audit-list">${rows.map(a=>`<div class="audit-row"><strong>${esc(a.summary||a.entityType||'資料異動')}</strong><small>${esc(a.timestamp?new Date(a.timestamp).toLocaleString('zh-TW'):'')}</small></div>`).join('')}</div>`:'<div class="empty">目前尚無異動紀錄。</div>'}</section>`);
+  shell(`<section class="panel"><div class="section-head"><div><button class="soft small" data-action="back-home">← 返回首頁</button><h2 style="margin-top:10px">🕘 全部異動紀錄</h2><div class="subtle">永久保存，不設定筆數上限</div></div></div>${rows.length?`<div class="audit-list">${rows.map(a=>`<div class="audit-row"><strong>${esc(a.summary||a.entityType||'資料異動')}</strong><small>${esc(a.timestamp?formatTaipeiDateTime(a.timestamp):'')}</small></div>`).join('')}</div>`:'<div class="empty">目前尚無異動紀錄。</div>'}</section>`);
 }
 
 function renderHomeSettlementSummary(monthIncome){
@@ -662,7 +706,7 @@ function renderChild(child) {
 }
 function renderChildProfileSummary(child){
  const p=child.profile||{}, contacts=state.contacts.filter(x=>(x.childIds||[x.childId]).map(String).includes(String(child.id)));
- const days=(p.weekdays||[]).map(x=>['日','一','二','三','四','五','六'][Number(x)]).join('、');const age=p.birthDate?(()=>{const b=new Date(p.birthDate+'T00:00:00'),n=new Date();let m=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth();if(n.getDate()<b.getDate())m--;return m>=0?`${Math.floor(m/12)} 歲 ${m%12} 個月`:''})():'';
+ const days=(p.weekdays||[]).map(x=>['日','一','二','三','四','五','六'][Number(x)]).join('、');const age=p.birthDate?(()=>{const b=String(normalizeDateOnly(p.birthDate)).split('-').map(Number),n=taipeiDateParts();if(!b[0]||!n)return '';let m=(n.year-b[0])*12+n.month-b[1];if(n.day<b[2])m--;return m>=0?`${Math.floor(m/12)} 歲 ${m%12} 個月`:''})():'';
  const important=[p.allergy&&'過敏：'+p.allergy,p.diet&&'飲食：'+p.diet,p.careNotes&&'照顧提醒：'+p.careNotes].filter(Boolean);
  return `<section class="profile-summary"><div class="section-head"><h3>孩童資料摘要</h3><button class="soft small" data-action="edit-child" data-id="${esc(child.id)}">編輯孩童資料</button></div><div class="profile-tags">${age?`<span>${age}</span>`:''}${p.birthDate?`<span>生日 ${esc(p.birthDate)}</span>`:''}${p.startDate?`<span>收托 ${esc(p.startDate)}</span>`:''}${days?`<span>週${esc(days)}</span>`:''}${p.arrivalTime&&p.departureTime?`<span>${esc(p.arrivalTime)}–${esc(p.departureTime)}</span>`:''}${p.monthlyFee?`<span>月費 ${money(p.monthlyFee)}</span>`:''}</div>${important.length?`<p>${important.map(esc).join('｜')}</p>`:''}<div class="subtle">聯絡人 ${contacts.length} 位（家長／緊急聯絡／接送授權共用資料）</div>${contacts.length?`<div class="profile-tags">${contacts.slice(0,4).map(c=>`<span>${esc(c.name)}${c.roles?.length?'・'+esc(c.roles.join('、')):''}</span>`).join('')}</div>`:''}<button class="soft small" data-action="manage-contacts" data-id="${esc(child.id)}">管理聯絡人</button></section>`;
 }
@@ -712,8 +756,8 @@ function renderAnalysisCategoryRows(map,type,total){
 function buildAnalysisMonths(anchor,count=6){
   const [year,month]=String(anchor||thisMonth()).split('-').map(Number);
   return Array.from({length:count},(_,i)=>{
-    const d=new Date(year,month-1-(count-1-i),1);
-    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const d=new Date(Date.UTC(year,month-1-(count-1-i),1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`;
   });
 }
 function monthRangeList(startMonth,endMonth){
@@ -927,7 +971,7 @@ function transactionForm(type='income',record={}) {
   const categoryOptions=categories.map(c=>`<option value="${esc(c.id)}" ${c.id===categoryId?'selected':''}>${esc(c.name)}${c.active===false||c.active==='false'?'（已停用）':''}</option>`).join('');
   const amount=record.amount??record.giftCash??'';
   openModal(editing?'編輯收支紀錄':(chosenType==='income'?'新增收入':'新增支出'),`
-    <div class="form-grid"><div class="field"><label>收支類型</label><select name="type" id="txType"><option value="income" ${chosenType==='income'?'selected':''}>收入</option><option value="expense" ${chosenType==='expense'?'selected':''}>支出／退費</option></select></div><div class="field"><label>日期</label><input type="date" name="date" required value="${esc(record.date||today())}"></div></div>
+    <div class="form-grid"><div class="field"><label>收支類型</label><select name="type" id="txType"><option value="income" ${chosenType==='income'?'selected':''}>收入</option><option value="expense" ${chosenType==='expense'?'selected':''}>支出／退費</option></select></div><div class="field"><label>日期</label><input type="date" name="date" required value="${esc(normalizeDateOnly(record.date)||today())}"></div></div>
     <div class="field"><label>收入／支出項目</label><select name="categoryId" id="txCategory" required>${categoryOptions}</select></div>
     <div class="field"><label id="amountLabel">${isGift?'現金金額':(chosenType==='income'?'收入金額':'支出金額')}</label><input type="number" name="amount" min="0" step="1" value="${esc(amount)}" placeholder="輸入金額"></div><div id="overtimeFields" class="hidden"><div class="form-grid"><div class="field"><label>延托開始時間</label><input type="time" name="overtimeStart" value="${esc(record.overtimeStart||'')}"></div><div class="field"><label>延托結束時間</label><input type="time" name="overtimeEnd" value="${esc(record.overtimeEnd||'')}"></div></div><p class="helper" id="overtimeHint">依孩童資料中的延托單位及費率計算，未滿一個計價單位以一單位計，可自行修改金額。</p></div>
     <div id="giftFields" class="${isGift?'':'hidden'}"><div class="field"><label>節日</label><select name="giftFestival"><option value="">未指定</option>${['過年','端午','中秋'].map(x=>`<option ${record.giftFestival===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>禮品名稱（選填）</label><input name="giftItemName" value="${esc(record.giftItemName||'')}" placeholder="例如：禮盒、玩具"></div><div class="field"><label>禮品價值（選填）</label><input type="number" name="giftItemValue" min="0" step="1" value="${esc(record.giftItemValue||'')}" placeholder="僅供記錄，不列入現金收入統計"></div><p class="helper">禮金可同時記錄現金與禮品，也可以只記錄其中一種。禮品價值不會併入實際現金收入。</p></div>
@@ -1181,10 +1225,10 @@ async function handleFormSubmit(form) {
     const isGift=category.id==='cat_gift'||category.name==='禮金';
     const amount=Number(data.amount||0);
     if(!isGift&&!String(data.amount||'').trim())throw new Error('請填寫金額。');
-    const tx={...old,id,childId,date:data.date,type:data.type,categoryId:category.id,category:category.name,amount,paymentMethod:data.paymentMethod||'',note:data.note||'',giftFestival:isGift?(data.giftFestival||''):'',giftCash:isGift?amount:0,giftItemName:isGift?(data.giftItemName||''):'',giftItemValue:isGift?Number(data.giftItemValue||0):0,overtimeStart:data.overtimeStart||'',overtimeEnd:data.overtimeEnd||''};
+    const txDate=normalizeDateOnly(data.date);if(!txDate)throw new Error('請選擇有效的收支日期。');
+    const tx={...old,id,childId,date:txDate,type:data.type,categoryId:category.id,category:category.name,amount,paymentMethod:data.paymentMethod||'',note:data.note||'',giftFestival:isGift?(data.giftFestival||''):'',giftCash:isGift?amount:0,giftItemName:isGift?(data.giftItemName||''):'',giftItemValue:isGift?Number(data.giftItemValue||0):0,overtimeStart:data.overtimeStart||'',overtimeEnd:data.overtimeEnd||''};
     if(isGift&&amount===0&&!tx.giftItemName)throw new Error('禮金請至少填寫現金金額或禮品名稱。');
-    await apiMutation([{kind:'saveTransaction',data:tx}]);
-    closeModal();showToast('收支紀錄已儲存');return;
+    saveTransactionLocalFirst(tx);return;
   }
   if(form.dataset.form==='note'){
     const childId=form.dataset.childId;const id=form.dataset.id||uid('note');
@@ -1337,7 +1381,7 @@ window.addEventListener('appinstalled',()=>{
   updateInstallButton();
   showToast('工作室收入記帳已成功安裝！');
 });
-window.addEventListener('online',()=>{showToast('網路已恢復，正在同步雲端資料…');if(!cloudReady)loadState(false).catch(err=>{cloudReady=false;setSyncStatus('⚠️ 雲端暫時無法連線，目前顯示本機上次同步資料','offline');showToast('雲端同步仍未成功，請稍後重新整理。');});});
+window.addEventListener('online',()=>{showToast('網路已恢復，正在同步雲端資料…');if(!cloudReady)loadState(false).then(()=>flushTransactionQueue()).catch(err=>{cloudReady=false;setSyncStatus('⚠️ 雲端暫時無法連線，目前顯示本機上次同步資料','offline');showToast('雲端同步仍未成功，請稍後重新整理。');});else flushTransactionQueue();if(localStorage.getItem(BACKUP_PENDING_KEY)==='1')requestCloudBackup();});
 window.addEventListener('offline',()=>showToast('目前離線，雲端資料功能暫時無法使用'));
 const standaloneQuery=window.matchMedia?window.matchMedia('(display-mode: standalone)'):null;
 if(standaloneQuery){
@@ -1360,7 +1404,7 @@ async function sendHeartbeat(){if(document.visibilityState!=='visible')return;tr
 function updateDevicePresence(count){activeDeviceCount=Number(count)||0;let el=$('#devicePresence');if(!el){const status=$('#syncStatus');if(!status)return;el=document.createElement('div');el.id='devicePresence';el.className='device-presence';status.insertAdjacentElement('afterend',el);}el.textContent=count>1?`📱 ${count} 台裝置同時在線` : '';el.style.display=count>1?'block':'none';}
 async function refreshPresence(){try{const r=await api('presence');updateDevicePresence(r.count||0);}catch(e){}}
 let syncCheckBusy=false;
-async function automaticCloudCheck(){if(syncCheckBusy||document.visibilityState!=='visible'||!navigator.onLine)return;syncCheckBusy=true;try{await loadState(false);}catch(e){setSyncStatus('⚠️ 雲端更新檢查失敗，保留目前資料','offline');}finally{syncCheckBusy=false;}}
+async function automaticCloudCheck(){if(syncCheckBusy||document.visibilityState!=='visible'||!navigator.onLine||($('#modalRoot')&&$('#modalRoot').innerHTML.trim()))return;syncCheckBusy=true;try{await loadState(false);await flushTransactionQueue();if(localStorage.getItem(BACKUP_PENDING_KEY)==='1')requestCloudBackup();}catch(e){setSyncStatus('⚠️ 雲端更新檢查失敗，保留目前資料','offline');}finally{syncCheckBusy=false;}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){automaticCloudCheck();sendHeartbeat();}});
 window.addEventListener('focus',()=>{automaticCloudCheck();sendHeartbeat();});
 window.addEventListener('online',()=>{automaticCloudCheck();sendHeartbeat();});
@@ -1375,7 +1419,7 @@ setInterval(()=>{if(document.visibilityState==='visible'){automaticCloudCheck();
     state=normalizeState(cached.state);
     localCacheAvailable=true;
     const savedAt=cached.savedAt?new Date(cached.savedAt):null;
-    const savedLabel=savedAt&&!Number.isNaN(savedAt.getTime())?savedAt.toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'上次保存';
+    const savedLabel=savedAt&&!Number.isNaN(savedAt.getTime())?formatTaipeiDateTime(savedAt,{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'上次保存';
     cloudReady=false;
     syncStatusText=`📱 顯示本機資料（${savedLabel}），正在背景同步雲端…`;syncStatusKind='loading';
     render();
@@ -1384,6 +1428,8 @@ setInterval(()=>{if(document.visibilityState==='visible'){automaticCloudCheck();
   }
   try{
     await loadState(false);
+    flushTransactionQueue();
+    if(localStorage.getItem(BACKUP_PENDING_KEY)==='1')requestCloudBackup();
     sendHeartbeat();
   }catch(err){
     cloudReady=false;
