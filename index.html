@@ -290,9 +290,6 @@ button:disabled{cursor:not-allowed;opacity:.58;filter:saturate(.65);transform:no
 .child-month-wrap{width:100%;margin:12px 0 2px}
 .child-month-control{margin-top:0}
 .child-month-scope{display:flex;justify-content:flex-end;margin-top:7px}
-.money-entry-with-calculator{display:flex;align-items:stretch;gap:7px;width:100%}
-.money-entry-with-calculator input{flex:1;min-width:0}
-.money-calculator-trigger{flex:none;padding:0 11px;border:1px solid #e8d7b9;border-radius:11px;background:#fff5df;color:#82591d;font-size:13px;font-weight:750;white-space:nowrap}
 .amount-calculator-dock{position:fixed;left:0;right:0;bottom:0;z-index:35;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#fffaf1f2,#fff8eafa);border-top:1px solid #e9d7ba;box-shadow:0 -8px 28px #56361c22;backdrop-filter:blur(12px)}
 .amount-calculator-inner{width:min(540px,100%);margin:0 auto}
 .amount-calculator-display{border:1px solid #eadcc7;border-radius:12px;background:#fff;padding:7px 12px;margin-bottom:7px;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -692,13 +689,15 @@ function api(action, params={}) {
     document.head.appendChild(script);
   });
 }
-async function apiMutation(ops) {
+async function apiMutation(ops, options={}) {
   const data = base64UrlEncode(JSON.stringify({ops}));
   const result = await api('mutate',{data});
   if (!result.ok) throw new Error(result.error || '雲端寫入失敗。');
   requestCloudBackup();
-  try { await loadState(false); }
-  catch (refreshErr) { showToast('雲端已回覆寫入成功，但畫面重新讀取失敗；請按重新整理確認最新資料。'); }
+  if(options.refresh!==false){
+    try { await loadState(false); }
+    catch (refreshErr) { showToast('雲端已回覆寫入成功，但畫面重新讀取失敗；請按重新整理確認最新資料。'); }
+  }
   return result;
 }
 async function loadState(showNotice=true) {
@@ -1066,8 +1065,8 @@ function renderSettlement(){
       <button type="button" class="home-month-return" data-action="settlement-current-month" ${month===thisMonth()?'hidden':''}>↩ 回到本月</button>
     </div>
     <div class="settlement-grid">
-      <div class="settlement-card"><h3>一般收入分帳</h3><div class="subtle">當月一般收入合計（不含副食品費）</div><div class="settlement-total">${money(c.generalTotal)}</div><div class="subtle">分帳比例：${(d.generalRatio*100).toFixed(1)}%</div><div class="field" style="margin-top:10px"><label>本月手動分帳金額（選填，留空依比例計算）</label><div class="money-entry-with-calculator"><input id="generalOverride" type="text" inputmode="decimal" data-money-input data-money-manual="true" data-money-label="一般收入手動分帳金額" min="0" autocomplete="off" placeholder="可直接輸入金額" value="${esc(d.generalOverride)}"><button type="button" class="money-calculator-trigger" data-money-calc-trigger>🧮 計算機</button></div></div><div class="subtle">目前分帳金額：<b>${money(c.generalShare)}</b></div></div>
-      <div class="settlement-card"><h3>副食品費分帳</h3><div class="subtle">所有孩童當月副食品費總額</div><div class="settlement-total">${money(c.foodTotal)}</div><div class="subtle" style="margin:8px 0">${c.foodByChild.length?c.foodByChild.map(t=>{const ch=state.children.find(x=>String(x.id)===String(t.childId));return `<div>${esc(ch?.name||'未知孩童')}：${money(t.amount)}</div>`;}).join(''):'尚無副食品費收入紀錄'}</div><div class="subtle">分帳比例：${(d.foodRatio*100).toFixed(1)}%</div><div class="field" style="margin-top:10px"><label>本月手動分帳金額（選填，留空依比例計算）</label><div class="money-entry-with-calculator"><input id="foodOverride" type="text" inputmode="decimal" data-money-input data-money-manual="true" data-money-label="副食品費手動分帳金額" min="0" autocomplete="off" placeholder="可直接輸入金額" value="${esc(d.foodOverride)}"><button type="button" class="money-calculator-trigger" data-money-calc-trigger>🧮 計算機</button></div></div><div class="subtle">目前分帳金額：<b>${money(c.foodShare)}</b></div></div>
+      <div class="settlement-card"><h3>一般收入分帳</h3><div class="subtle">當月一般收入合計（不含副食品費）</div><div class="settlement-total">${money(c.generalTotal)}</div><div class="subtle">分帳比例：${(d.generalRatio*100).toFixed(1)}%</div><div class="field" style="margin-top:10px"><label>本月手動分帳金額（選填，留空依比例計算）</label><input id="generalOverride" type="text" inputmode="none" data-money-input data-money-label="一般收入手動分帳金額" min="0" autocomplete="off" placeholder="點擊欄位開啟計算機" value="${esc(d.generalOverride)}"></div><div class="subtle">目前分帳金額：<b>${money(c.generalShare)}</b></div></div>
+      <div class="settlement-card"><h3>副食品費分帳</h3><div class="subtle">所有孩童當月副食品費總額</div><div class="settlement-total">${money(c.foodTotal)}</div><div class="subtle" style="margin:8px 0">${c.foodByChild.length?c.foodByChild.map(t=>{const ch=state.children.find(x=>String(x.id)===String(t.childId));return `<div>${esc(ch?.name||'未知孩童')}：${money(t.amount)}</div>`;}).join(''):'尚無副食品費收入紀錄'}</div><div class="subtle">分帳比例：${(d.foodRatio*100).toFixed(1)}%</div><div class="field" style="margin-top:10px"><label>本月手動分帳金額（選填，留空依比例計算）</label><input id="foodOverride" type="text" inputmode="none" data-money-input data-money-label="副食品費手動分帳金額" min="0" autocomplete="off" placeholder="點擊欄位開啟計算機" value="${esc(d.foodOverride)}"></div><div class="subtle">目前分帳金額：<b>${money(c.foodShare)}</b></div></div>
     </div>
     <div class="settlement-card"><div class="section-head"><div><h3>同事代墊工作室款項</h3><div class="helper">同事先替工作室付款，增加同事應領金額。</div></div><button class="secondary small" data-action="add-advance" data-advance-type="coworker">＋ 新增代墊</button></div>${renderAdvanceRows(d.coworkerAdvances,'coworker')}<div class="category-breakdown"><span>同事代墊合計</span><strong>${money(c.coworkerAdvances)}</strong></div></div>
     <div class="settlement-card"><div class="section-head"><div><h3>工作室代墊同事款項</h3><div class="helper">工作室先替同事付款，從同事應領金額扣除。</div></div><button class="secondary small" data-action="add-advance" data-advance-type="studio">＋ 新增代墊</button></div>${renderAdvanceRows(d.studioAdvances,'studio')}<div class="category-breakdown"><span>工作室代墊合計</span><strong>${money(c.studioAdvances)}</strong></div></div>
@@ -1078,7 +1077,7 @@ function renderSettlement(){
 }
 function advanceForm(item={},advanceType='coworker'){
   const label=advanceType==='coworker'?'同事代墊工作室':'工作室代墊同事';
-  openModal(item.id?`編輯${label}明細`:`新增${label}明細`,`<div class="field"><label>日期</label><input name="date" type="date" required value="${esc(item.date||today())}"></div><div class="field"><label>明細</label><input name="item" required maxlength="120" value="${esc(item.item||item.detail||'')}" placeholder="例如：尿布、副食品、教具或用品"></div><div class="field"><label>金額</label><div class="money-entry-with-calculator"><input name="amount" type="text" inputmode="decimal" data-money-input data-money-manual="true" data-money-label="代墊金額" min="1" autocomplete="off" required value="${item.amount??''}"><button type="button" class="money-calculator-trigger" data-money-calc-trigger>🧮 計算機</button></div></div><div class="field"><label>備註（選填）</label><textarea name="note" placeholder="補充說明">${esc(item.note||'')}</textarea></div><div class="modal-actions"><button type="button" class="soft" data-action="close-modal">取消</button><button type="submit" class="primary">儲存</button></div>`,'advance');
+  openModal(item.id?`編輯${label}明細`:`新增${label}明細`,`<div class="field"><label>日期</label><input name="date" type="date" required value="${esc(item.date||today())}"></div><div class="field"><label>明細</label><input name="item" required maxlength="120" value="${esc(item.item||item.detail||'')}" placeholder="例如：尿布、副食品、教具或用品"></div><div class="field"><label>金額</label><input name="amount" type="text" inputmode="none" data-money-input data-money-label="代墊金額" min="1" autocomplete="off" required placeholder="點擊欄位開啟計算機" value="${item.amount??''}"></div><div class="field"><label>備註（選填）</label><textarea name="note" placeholder="補充說明">${esc(item.note||'')}</textarea></div><div class="modal-actions"><button type="button" class="soft" data-action="close-modal">取消</button><button type="submit" class="primary">儲存</button></div>`,'advance');
   $('#modalForm').dataset.id=item.id||'';$('#modalForm').dataset.advanceType=advanceType;
 }
 function collectSettlementForm(monthOverride=''){
@@ -1271,10 +1270,41 @@ async function handleAction(action,el) {
   if(action==='settlement'){analysisMonth=el.dataset.month||thisMonth();currentPage='settlement';pushRouteHistory();renderSettlement();return;}
   if(action==='settlement-rules'){settlementRulesForm();return;}
   if(action==='open-settlement-month'){analysisMonth=el.dataset.month||thisMonth();renderSettlement();return;}
-  if(action==='save-settlement'){const {month,d}=collectSettlementForm();const all={...(state.settings.monthlySettlements||{}),[month]:d};await apiMutation([{kind:'saveSetting',data:{key:'monthlySettlements',value:all}}]);analysisMonth=month;renderSettlement();showToast('本月分帳結算已儲存');return;}
-  if(action==='add-advance'){const {month,d}=collectSettlementForm();const all={...(state.settings.monthlySettlements||{}),[month]:d};await apiMutation([{kind:'saveSetting',data:{key:'monthlySettlements',value:all}}]);const type=el.dataset.advanceType==='studio'?'studio':'coworker';advanceForm({},type);$('#modalForm').dataset.month=month;return;}
-  if(action==='edit-advance'){const {month,d}=collectSettlementForm();const all={...(state.settings.monthlySettlements||{}),[month]:d};await apiMutation([{kind:'saveSetting',data:{key:'monthlySettlements',value:all}}]);const type=el.dataset.advanceType==='studio'?'studio':'coworker',key=type==='studio'?'studioAdvances':'coworkerAdvances';const item=(d[key]||[]).find(x=>x.id===id);if(item){advanceForm(item,type);$('#modalForm').dataset.month=month;}return;}
-  if(action==='delete-advance'){const {month,d}=collectSettlementForm();if(!confirm('確定刪除這筆代墊明細？'))return;const type=el.dataset.advanceType==='studio'?'studio':'coworker',key=type==='studio'?'studioAdvances':'coworkerAdvances';d[key]=(d[key]||[]).filter(x=>x.id!==id);const all={...(state.settings.monthlySettlements||{}),[month]:d};await apiMutation([{kind:'saveSetting',data:{key:'monthlySettlements',value:all}}]);analysisMonth=month;renderSettlement();showToast('代墊明細已刪除');return;}
+  if(action==='save-settlement'){
+    const {month,d}=collectSettlementForm();
+    const all={...(state.settings.monthlySettlements||{}),[month]:d};
+    await apiMutation([{kind:'saveSetting',data:{key:'monthlySettlements',value:all}}],{refresh:false});
+    state.settings.monthlySettlements=all;saveLocalCache();
+    analysisMonth=month;renderSettlement();showToast('本月分帳結算已儲存');return;
+  }
+  if(action==='add-advance'){
+    const {month,d}=collectSettlementForm();
+    const type=el.dataset.advanceType==='studio'?'studio':'coworker';
+    advanceForm({},type);
+    $('#modalForm').dataset.month=month;
+    $('#modalForm').dataset.settlementSnapshot=JSON.stringify(d);
+    return;
+  }
+  if(action==='edit-advance'){
+    const {month,d}=collectSettlementForm();
+    const type=el.dataset.advanceType==='studio'?'studio':'coworker',key=type==='studio'?'studioAdvances':'coworkerAdvances';
+    const item=(d[key]||[]).find(x=>x.id===id);
+    if(item){
+      advanceForm(item,type);
+      $('#modalForm').dataset.month=month;
+      $('#modalForm').dataset.settlementSnapshot=JSON.stringify(d);
+    }
+    return;
+  }
+  if(action==='delete-advance'){
+    const {month,d}=collectSettlementForm();if(!confirm('確定刪除這筆代墊明細？'))return;
+    const type=el.dataset.advanceType==='studio'?'studio':'coworker',key=type==='studio'?'studioAdvances':'coworkerAdvances';
+    d[key]=(d[key]||[]).filter(x=>x.id!==id);
+    const all={...(state.settings.monthlySettlements||{}),[month]:d};
+    await apiMutation([{kind:'saveSetting',data:{key:'monthlySettlements',value:all}}],{refresh:false});
+    state.settings.monthlySettlements=all;saveLocalCache();
+    analysisMonth=month;renderSettlement();showToast('代墊明細已刪除');return;
+  }
   if(action==='analysis'){analysisChildId='*';analysisMonth=thisMonth();analysisStartMonth=buildAnalysisMonths(thisMonth(),6)[0];analysisEndMonth=thisMonth();currentChildId=null;currentPage='analysis';pushRouteHistory();renderAnalysis();return;}
   if(action==='open-child'){currentChildId=id;currentPage='home';childTab='ledger';selectedMonth=thisMonth();pushRouteHistory();render();return;}
   if(action==='back-home'){if(history.length>1){history.back();}else{currentChildId=null;currentPage='home';showArchived=false;renderHome();}return;}
@@ -1383,7 +1413,9 @@ async function handleFormSubmit(form) {
   if(form.dataset.form==='advance'){
     const month=form.dataset.month||thisMonth();
     const all={...(state.settings.monthlySettlements||{})};
-    const d=settlementData(month);
+    let d;
+    try{d=form.dataset.settlementSnapshot?JSON.parse(form.dataset.settlementSnapshot):settlementData(month);}
+    catch(_){throw new Error('分帳資料讀取失敗，請關閉視窗後重新操作。');}
     const advanceType=form.dataset.advanceType==='studio'?'studio':'coworker';
     const key=advanceType==='studio'?'studioAdvances':'coworkerAdvances';
     const id=form.dataset.id||uid('advance');
@@ -1393,7 +1425,8 @@ async function handleFormSubmit(form) {
     if(!item.date)throw new Error('請選擇代墊日期。');
     if(item.amount<=0)throw new Error('代墊金額必須大於 0。');
     d[key]=[...(d[key]||[]).filter(x=>x.id!==id),item];all[month]=d;
-    await apiMutation([{kind:'saveSetting',data:{key:'monthlySettlements',value:all}}]);
+    await apiMutation([{kind:'saveSetting',data:{key:'monthlySettlements',value:all}}],{refresh:false});
+    state.settings.monthlySettlements=all;saveLocalCache();
     closeModal();analysisMonth=month;renderSettlement();showToast('代墊明細已儲存');return;
   }
   if(form.dataset.form==='settlementRules'){
@@ -1484,27 +1517,21 @@ function showConnectionError(message) {
 }
 
 // 全域事件委派：凡涉及雲端讀寫，立即顯示處理遮罩與按鈕忙碌狀態。
-const NETWORK_ACTIONS=new Set(['archive-child','restore-child','delete-child','delete-transaction','delete-note','toggle-category','move-category','toggle-note-type','move-note-type','cloud-backup','cloud-restore','local-backup','save-settlement','add-advance','edit-advance','delete-advance']);
+const NETWORK_ACTIONS=new Set(['archive-child','restore-child','delete-child','delete-transaction','delete-note','toggle-category','move-category','toggle-note-type','move-note-type','cloud-backup','cloud-restore','local-backup','save-settlement','delete-advance']);
 const ACTION_BUSY_LABELS={
   'archive-child':'正在更新孩童狀態…','restore-child':'正在恢復收托資料…','delete-child':'正在確認紀錄並永久刪除孩童…',
   'delete-transaction':'正在刪除收支紀錄…','delete-note':'正在刪除簡易記事…',
   'toggle-category':'正在更新共用收支項目…','move-category':'正在調整共用項目順序…',
   'toggle-note-type':'正在更新記事類型…','move-note-type':'正在調整記事類型順序…',
   'cloud-backup':'正在建立雲端備份…','cloud-restore':'正在從雲端還原資料…','local-backup':'正在準備本機備份…',
-  'save-settlement':'正在儲存本月分帳結算…','add-advance':'正在準備新增代墊明細…','edit-advance':'正在準備編輯代墊明細…','delete-advance':'正在刪除代墊明細…'
+  'save-settlement':'正在儲存本月分帳結算…','delete-advance':'正在刪除代墊明細…'
 };
-$('#appRoot').addEventListener('click',e=>{
-  const trigger=e.target.closest('[data-money-calc-trigger]');
-  if(!trigger)return;
-  const input=trigger.closest('.money-entry-with-calculator')?.querySelector('[data-money-input]');
-  if(input)showAmountCalculator(input);
-});
 $('#appRoot').addEventListener('click', async e=>{
   const target=e.target.closest('[data-action]');if(!target)return;
   if(target.dataset.action==='close-modal'&&e.target.closest('.modal'))return;
   const action=target.dataset.action;
   try{
-    if(!cloudReady && ['archive-child','restore-child','delete-child','delete-transaction','delete-note','toggle-category','move-category','toggle-note-type','move-note-type','cloud-backup','cloud-restore','local-backup','local-restore','save-settlement','add-advance','edit-advance','delete-advance'].includes(action)){showToast('正在同步最新雲端資料，完成後即可執行這項操作。');return;}
+    if(!cloudReady && ['archive-child','restore-child','delete-child','delete-transaction','delete-note','toggle-category','move-category','toggle-note-type','move-note-type','cloud-backup','cloud-restore','local-backup','local-restore','save-settlement','delete-advance'].includes(action)){showToast('正在同步最新雲端資料，完成後即可執行這項操作。');return;}
     if(NETWORK_ACTIONS.has(action))await withBusy(ACTION_BUSY_LABELS[action]||'正在處理雲端資料…',()=>handleAction(action,target),target);
     else await handleAction(action,target);
   }catch(err){showToast(err.message||String(err));}
@@ -1515,31 +1542,23 @@ $('#modalRoot').addEventListener('click', async e=>{
   if(target.dataset.action==='close-modal'){closeModal();return;}
   const action=target.dataset.action;
   try{
-    if(!cloudReady && ['archive-child','restore-child','delete-child','delete-transaction','delete-note','toggle-category','move-category','toggle-note-type','move-note-type','cloud-backup','cloud-restore','local-backup','local-restore','save-settlement','add-advance','edit-advance','delete-advance'].includes(action)){showToast('正在同步最新雲端資料，完成後即可執行這項操作。');return;}
+    if(!cloudReady && ['archive-child','restore-child','delete-child','delete-transaction','delete-note','toggle-category','move-category','toggle-note-type','move-note-type','cloud-backup','cloud-restore','local-backup','local-restore','save-settlement','delete-advance'].includes(action)){showToast('正在同步最新雲端資料，完成後即可執行這項操作。');return;}
     if(NETWORK_ACTIONS.has(action))await withBusy(ACTION_BUSY_LABELS[action]||'正在處理雲端資料…',()=>handleAction(action,target),target);
     else await handleAction(action,target);
   }catch(err){showToast(err.message||String(err));}
 });
 
-$('#modalRoot').addEventListener('focusin',e=>{
+document.addEventListener('focusin',e=>{
   const input=e.target.closest('[data-money-input]');
-  if(input&&input.dataset.moneyManual!=='true'){showAmountCalculator(input);return;}
+  if(input){showAmountCalculator(input);return;}
   if(e.target.matches('input,select,textarea')&&!e.target.closest('.amount-calculator-dock'))hideAmountCalculator();
 });
-$('#modalRoot').addEventListener('click',e=>{
-  const trigger=e.target.closest('[data-money-calc-trigger]');
-  if(!trigger)return;
-  const input=trigger.closest('.money-entry-with-calculator')?.querySelector('[data-money-input]');
-  if(input)showAmountCalculator(input);
+document.addEventListener('click',e=>{
+  const input=e.target.closest('[data-money-input]');
+  if(input){showAmountCalculator(input);return;}
 });
 document.addEventListener('input',e=>{
   if(e.target===activeCalculatorInput){calculatorExpression=String(e.target.value||'');renderAmountCalculator();}
-});
-$('#modalRoot').addEventListener('click',e=>{
-  const input=e.target.closest('[data-money-input]');
-  if(input){showAmountCalculator(input);return;}
-  if(e.target.closest('.amount-calculator-dock'))return;
-  if(e.target.closest('.modal')&&e.target.matches('input,select,textarea'))return;
 });
 document.addEventListener('click',e=>{
   const key=e.target.closest('[data-calc-key]');
