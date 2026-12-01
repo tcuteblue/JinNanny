@@ -519,6 +519,9 @@ function readLocalCache() {
 }
 const PENDING_TX_KEY='studioIncomePendingTransactions.v1';
 const BACKUP_PENDING_KEY='studioIncomeBackupPending.v1';
+const CLOUD_REVISION_KEY='studioIncomeCloudRevision.v1';
+const PENDING_SETTINGS_KEY='studioIncomePendingSettings.v1';
+let cloudRevision=Number(localStorage.getItem(CLOUD_REVISION_KEY)||0);
 let transactionSyncBusy=false;
 let backupSyncBusy=false;
 let backupRequestVersion=0;
@@ -526,8 +529,11 @@ function readPendingTransactions(){try{const v=JSON.parse(localStorage.getItem(P
 function writePendingTransactions(list){try{localStorage.setItem(PENDING_TX_KEY,JSON.stringify(list));}catch(e){console.warn('待同步紀錄無法寫入本機',e);showToast('本機同步佇列儲存失敗，請確認裝置儲存空間。');}}
 function mergePendingTransactions(target){const pending=readPendingTransactions();pending.forEach(item=>{const op=item&&item.op;if(!op||!op.data)return;const id=String(op.data.id||'');if(!id)return;if(op.kind==='saveTransaction'){const i=target.transactions.findIndex(x=>String(x.id)===id);if(i>=0)target.transactions[i]={...target.transactions[i],...op.data};else target.transactions.push(op.data);}else if(op.kind==='deleteTransaction'){target.transactions=target.transactions.filter(x=>String(x.id)!==id);}});return target;}
 function queueTransactionMutation(op){const list=readPendingTransactions();const id=String(op.data&&op.data.id||'');const key=op.kind+':'+id;const index=list.findIndex(x=>x.key===key);const item={key,op,queuedAt:new Date().toISOString()};if(index>=0)list[index]=item;else list.push(item);writePendingTransactions(list);}
+function readPendingSettings(){try{const v=JSON.parse(localStorage.getItem(PENDING_SETTINGS_KEY)||'[]');return Array.isArray(v)?v:[];}catch(_){return [];}}
+function queuePendingSetting(key,value){const list=readPendingSettings();const i=list.findIndex(x=>x.key===key);const item={key,value,queuedAt:new Date().toISOString()};if(i>=0)list[i]=item;else list.push(item);try{localStorage.setItem(PENDING_SETTINGS_KEY,JSON.stringify(list));localStorage.setItem(BACKUP_PENDING_KEY,'1');}catch(e){showToast('本機分帳待同步資料無法保存，請確認裝置儲存空間。');}}
+async function flushPendingSettings(){if(!navigator.onLine||!cloudReady)return;let list=readPendingSettings();while(list.length&&navigator.onLine){const item=list[0];const payload=base64UrlEncode(JSON.stringify({ops:[{kind:'saveSetting',data:{key:item.key,value:item.value}}]}));const result=await api('mutate',{data:payload});if(!result||!result.ok)throw new Error(result&&result.error||'設定同步失敗');cloudRevision=Number(result.revision||cloudRevision);try{localStorage.setItem(CLOUD_REVISION_KEY,String(cloudRevision));}catch(_){}list=readPendingSettings().filter(x=>x.key!==item.key);localStorage.setItem(PENDING_SETTINGS_KEY,JSON.stringify(list));}if(!list.length)requestCloudBackup();}
 async function requestCloudBackup(){backupRequestVersion++;try{localStorage.setItem(BACKUP_PENDING_KEY,'1');}catch(_){}if(backupSyncBusy||!navigator.onLine)return;backupSyncBusy=true;try{while(navigator.onLine){const version=backupRequestVersion;const r=await api('backup');if(!r||!r.ok)throw new Error(r&&r.message||'雲端備份未完成');if(version===backupRequestVersion){localStorage.removeItem(BACKUP_PENDING_KEY);break;}}}catch(e){setSyncStatus('☁️ 資料已同步，雲端備份待重試','loading');}finally{backupSyncBusy=false;}}
-async function flushTransactionQueue(){if(transactionSyncBusy||!navigator.onLine||!cloudReady)return;transactionSyncBusy=true;try{let list=readPendingTransactions();while(list.length&&navigator.onLine){const item=list[0];const payload=base64UrlEncode(JSON.stringify({ops:[item.op]}));const result=await api('mutate',{data:payload});if(!result||!result.ok)throw new Error(result&&result.error||'雲端寫入失敗');list=readPendingTransactions().filter(x=>x.key!==item.key);writePendingTransactions(list);await requestCloudBackup();}if(!list.length)setSyncStatus('☁️ 雲端資料已同步','ok');}catch(e){setSyncStatus('⚠️ 紀錄已保存在本機，雲端將自動補傳','offline');}finally{transactionSyncBusy=false;}}
+async function flushTransactionQueue(){if(transactionSyncBusy||!navigator.onLine||!cloudReady)return;transactionSyncBusy=true;try{let list=readPendingTransactions();const hadPending=list.length>0;while(list.length&&navigator.onLine){const item=list[0];const payload=base64UrlEncode(JSON.stringify({ops:[item.op]}));const result=await api('mutate',{data:payload});if(!result||!result.ok)throw new Error(result&&result.error||'雲端寫入失敗');cloudRevision=Number(result.revision||cloudRevision);try{localStorage.setItem(CLOUD_REVISION_KEY,String(cloudRevision));}catch(_){}list=readPendingTransactions().filter(x=>x.key!==item.key);writePendingTransactions(list);}if(!list.length&&hadPending){requestCloudBackup();setSyncStatus('☁️ 雲端資料已同步','ok');}}catch(e){setSyncStatus('⚠️ 紀錄已保存在本機，雲端將自動補傳','offline');}finally{transactionSyncBusy=false;}}
 function saveTransactionLocalFirst(tx){tx={...tx,date:normalizeDateOnly(tx.date)};if(!tx.date)throw new Error('收支日期格式不正確，請重新選擇日期。');const index=state.transactions.findIndex(x=>String(x.id)===String(tx.id));if(index>=0)state.transactions[index]={...state.transactions[index],...tx};else state.transactions.push(tx);saveLocalCache();queueTransactionMutation({kind:'saveTransaction',data:tx});closeModal();render();showToast('收支紀錄已先儲存在本機，正在背景同步雲端');flushTransactionQueue();}
 function setSyncStatus(message,kind='loading') {
   syncStatusText=message;syncStatusKind=kind;
@@ -693,6 +699,7 @@ async function apiMutation(ops, options={}) {
   const data = base64UrlEncode(JSON.stringify({ops}));
   const result = await api('mutate',{data});
   if (!result.ok) throw new Error(result.error || '雲端寫入失敗。');
+  cloudRevision=Number(result.revision||cloudRevision);try{localStorage.setItem(CLOUD_REVISION_KEY,String(cloudRevision));}catch(_){}
   requestCloudBackup();
   if(options.refresh!==false){
     try { await loadState(false); }
@@ -704,6 +711,7 @@ async function loadState(showNotice=true) {
   const result = await api('bootstrap');
   if (!result.ok) throw new Error(result.error || '讀取雲端資料失敗。');
   state = normalizeState(result.state || {});
+  if(result.revision!==undefined){cloudRevision=Number(result.revision)||0;try{localStorage.setItem(CLOUD_REVISION_KEY,String(cloudRevision));}catch(_){}}
   mergePendingTransactions(state);
   cloudReady = true;
   saveLocalCache();
@@ -1043,13 +1051,15 @@ async function switchSettlementMonth(nextMonth){
   const previousMonth=analysisMonth||thisMonth();
   if(nextMonth===previousMonth)return;
   if(activeCalculatorInput&&!finishAmountCalculator(true))return;
-  if(!cloudReady){showToast('正在同步最新雲端資料，完成後即可切換分帳月份。');return;}
-  try{
-    const {d}=collectSettlementForm(previousMonth);
-    const all={...(state.settings.monthlySettlements||{}),[previousMonth]:d};
-    await withBusy('正在保存本月分帳設定…',()=>apiMutation([{kind:'saveSetting',data:{key:'monthlySettlements',value:all}}]));
-    analysisMonth=nextMonth;renderSettlement();
-  }catch(err){showToast(err.message||String(err));renderSettlement();}
+  const {d}=collectSettlementForm(previousMonth);
+  const all={...(state.settings.monthlySettlements||{}),[previousMonth]:d};
+  // 先寫入本機快取並立即切換畫面；雲端寫入在背景進行，不做整份資料重讀。
+  state.settings.monthlySettlements=all;saveLocalCache();
+  analysisMonth=nextMonth;renderSettlement();
+  queuePendingSetting('monthlySettlements',all);
+  if(!navigator.onLine||!cloudReady){setSyncStatus('📱 分帳設定已保存在本機，待網路恢復後同步','loading');return;}
+  flushPendingSettings().then(()=>showToast('月份已切換，前一月份設定已在背景保存'))
+    .catch(err=>{setSyncStatus('⚠️ 分帳設定已保存在本機，雲端同步待重試','offline');showToast(err.message||'分帳設定雲端同步失敗');});
 }
 
 function renderSettlement(){
@@ -1626,7 +1636,7 @@ window.addEventListener('appinstalled',()=>{
   updateInstallButton();
   showToast('工作室收入記帳已成功安裝！');
 });
-window.addEventListener('online',()=>{showToast('網路已恢復，正在同步雲端資料…');if(!cloudReady)loadState(false).then(()=>flushTransactionQueue()).catch(err=>{cloudReady=false;setSyncStatus('⚠️ 雲端暫時無法連線，目前顯示本機上次同步資料','offline');showToast('雲端同步仍未成功，請稍後重新整理。');});else flushTransactionQueue();if(localStorage.getItem(BACKUP_PENDING_KEY)==='1')requestCloudBackup();});
+window.addEventListener('online',()=>{showToast('網路已恢復，正在同步雲端資料…');if(!cloudReady)loadState(false).then(()=>flushTransactionQueue()).catch(err=>{cloudReady=false;setSyncStatus('⚠️ 雲端暫時無法連線，目前顯示本機上次同步資料','offline');showToast('雲端同步仍未成功，請稍後重新整理。');});else {flushTransactionQueue();flushPendingSettings();}if(localStorage.getItem(BACKUP_PENDING_KEY)==='1')requestCloudBackup();});
 window.addEventListener('offline',()=>showToast('目前離線，雲端資料功能暫時無法使用'));
 const standaloneQuery=window.matchMedia?window.matchMedia('(display-mode: standalone)'):null;
 if(standaloneQuery){
@@ -1649,7 +1659,7 @@ async function sendHeartbeat(){if(document.visibilityState!=='visible')return;tr
 function updateDevicePresence(count){activeDeviceCount=Number(count)||0;let el=$('#devicePresence');if(!el){const status=$('#syncStatus');if(!status)return;el=document.createElement('div');el.id='devicePresence';el.className='device-presence';status.insertAdjacentElement('afterend',el);}el.textContent=count>1?`📱 ${count} 台裝置同時在線` : '';el.style.display=count>1?'block':'none';}
 async function refreshPresence(){try{const r=await api('presence');updateDevicePresence(r.count||0);}catch(e){}}
 let syncCheckBusy=false;
-async function automaticCloudCheck(){if(syncCheckBusy||document.visibilityState!=='visible'||!navigator.onLine||($('#modalRoot')&&$('#modalRoot').innerHTML.trim()))return;syncCheckBusy=true;try{await loadState(false);await flushTransactionQueue();if(localStorage.getItem(BACKUP_PENDING_KEY)==='1')requestCloudBackup();}catch(e){setSyncStatus('⚠️ 雲端更新檢查失敗，保留目前資料','offline');}finally{syncCheckBusy=false;}}
+async function automaticCloudCheck(){if(syncCheckBusy||document.visibilityState!=='visible'||!navigator.onLine||($('#modalRoot')&&$('#modalRoot').innerHTML.trim()))return;syncCheckBusy=true;try{const check=await api('version');if(!check||!check.ok)throw new Error('雲端版本檢查失敗');const remoteRevision=Number(check.revision)||0;if(remoteRevision!==cloudRevision){await loadState(false);}await flushTransactionQueue();await flushPendingSettings();if(localStorage.getItem(BACKUP_PENDING_KEY)==='1')requestCloudBackup();}catch(e){setSyncStatus('⚠️ 雲端更新檢查失敗，保留目前資料','offline');}finally{syncCheckBusy=false;}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){automaticCloudCheck();sendHeartbeat();}});
 window.addEventListener('focus',()=>{automaticCloudCheck();sendHeartbeat();});
 window.addEventListener('online',()=>{automaticCloudCheck();sendHeartbeat();});
@@ -1674,6 +1684,7 @@ setInterval(()=>{if(document.visibilityState==='visible'){automaticCloudCheck();
   try{
     await loadState(false);
     flushTransactionQueue();
+    flushPendingSettings();
     if(localStorage.getItem(BACKUP_PENDING_KEY)==='1')requestCloudBackup();
     sendHeartbeat();
   }catch(err){
