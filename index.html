@@ -279,17 +279,20 @@ button:disabled{cursor:not-allowed;opacity:.58;filter:saturate(.65);transform:no
 .form-section-title{font-weight:800;color:#8a5d24;border-bottom:1px solid #f0dfc2;padding:9px 0;margin:15px 0 12px}.weekday-options,.role-options{display:flex;gap:8px;flex-wrap:wrap}.weekday-options label,.role-options label{display:flex;align-items:center;gap:5px;background:#fff8e9;border:1px solid #f0dfc2;border-radius:10px;padding:7px 9px;font-size:13px}.weekday-options input,.role-options input{width:auto}.profile-summary{background:#fffaf0;border:1px solid #f0dfc2;border-radius:15px;padding:13px;margin:12px 0}.profile-tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.profile-tags span{background:#fff0c8;border-radius:20px;padding:5px 9px;font-size:12px;color:#79551f}.profile-summary p{font-size:13px;line-height:1.7;color:#785d42}.contact-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #f1e6d5}.contact-row>div:first-child{min-width:0}.contact-row small{color:#8b755d}.audit-list{display:flex;flex-direction:column;gap:0}.audit-row{padding:11px 0;border-bottom:1px solid #f1e6d5;display:flex;flex-direction:column;gap:4px}.audit-row:last-child{border-bottom:0}.audit-row small{color:var(--muted);font-size:11px}.device-presence{font-size:12px;color:#9a6a15;padding:3px 2px 7px;text-align:right}
 
 .home-summary-head{display:block}
-.home-month-control{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:9px;width:100%;margin-top:14px}
+.home-month-control{display:grid;grid-template-columns:44px minmax(0,1fr) 44px auto;align-items:center;gap:7px;width:100%;margin-top:14px}
 .home-month-arrow{width:100%;height:46px;border:1px solid #eadcc7;border-radius:11px;background:#fff;color:#795b3a;font-size:24px;line-height:1;display:grid;place-items:center}
 .home-month-arrow:active,.home-month-select:active,.home-month-return:active{transform:scale(.98)}
-.home-month-select{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:46px;min-width:0;border:1px solid #eadcc7;border-radius:11px;background:#fffaf2;color:var(--ink);font-weight:800;text-align:center;padding:0 12px;overflow:hidden}
-.home-month-select strong{font-size:16px;white-space:nowrap}
+.home-month-select{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:46px;min-width:0;border:1px solid #eadcc7;border-radius:11px;background:#fffaf2;color:var(--ink);font-weight:800;text-align:center;padding:0 8px;overflow:hidden}
+.home-month-select strong{font-size:15px;white-space:nowrap}
 .home-month-select input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.home-month-return{grid-column:1/-1;justify-self:center;display:inline-flex;align-items:center;gap:6px;margin-top:1px;padding:6px 13px;border:1px solid #e8d7b9;border-radius:20px;background:#fffaf0;color:#8a5a16;font-size:12px;font-weight:750}
+.home-month-return{justify-self:stretch;display:inline-flex;align-items:center;justify-content:center;gap:4px;margin:0;padding:6px 9px;border:1px solid #e8d7b9;border-radius:11px;background:#fffaf0;color:#8a5a16;font-size:12px;font-weight:750;white-space:nowrap}
 .home-month-return[hidden]{display:none}
 .child-month-wrap{width:100%;margin:12px 0 2px}
 .child-month-control{margin-top:0}
 .child-month-scope{display:flex;justify-content:flex-end;margin-top:7px}
+.money-entry-with-calculator{display:flex;align-items:stretch;gap:7px;width:100%}
+.money-entry-with-calculator input{flex:1;min-width:0}
+.money-calculator-trigger{flex:none;padding:0 11px;border:1px solid #e8d7b9;border-radius:11px;background:#fff5df;color:#82591d;font-size:13px;font-weight:750;white-space:nowrap}
 .amount-calculator-dock{position:fixed;left:0;right:0;bottom:0;z-index:35;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#fffaf1f2,#fff8eafa);border-top:1px solid #e9d7ba;box-shadow:0 -8px 28px #56361c22;backdrop-filter:blur(12px)}
 .amount-calculator-inner{width:min(540px,100%);margin:0 auto}
 .amount-calculator-display{border:1px solid #eadcc7;border-radius:12px;background:#fff;padding:7px 12px;margin-bottom:7px;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -309,11 +312,11 @@ button:disabled{cursor:not-allowed;opacity:.58;filter:saturate(.65);transform:no
 @media(max-width:620px){
  .home-summary-head{align-items:stretch;flex-direction:column}
  .home-summary-head>div:first-child{width:100%}
- .home-month-control{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:8px;width:100%;align-self:stretch}
- .home-month-arrow{width:100%;height:44px;font-size:24px}
- .home-month-select{width:100%;height:44px;min-width:0;justify-content:center}
- .home-month-select strong{font-size:15px}
- .home-month-return{grid-column:1/-1;justify-self:center;margin-top:2px}
+ .home-month-control{display:grid;grid-template-columns:38px minmax(0,1fr) 38px auto;gap:5px;width:100%;align-self:stretch}
+ .home-month-arrow{width:100%;height:42px;font-size:22px}
+ .home-month-select{width:100%;height:42px;min-width:0;justify-content:center;padding:0 4px}
+ .home-month-select strong{font-size:13px}
+ .home-month-return{justify-self:stretch;margin:0;padding:5px 7px;font-size:11px;border-radius:10px}
  .home-month-return[hidden]{display:none}
  .modal-backdrop.calculator-visible{padding-top:8px;padding-left:9px;padding-right:9px;padding-bottom:calc(365px + env(safe-area-inset-bottom))}
  .modal-backdrop.calculator-visible .modal{max-height:calc(100dvh - 385px - env(safe-area-inset-bottom));padding:15px}
@@ -401,27 +404,34 @@ function evaluateCalculatorExpression(source){
 }
 function calculatorDisplayExpression(){return (calculatorExpression||'0').replace(/\*/g,' × ').replace(/\//g,' ÷ ').replace(/\+/g,' + ').replace(/-/g,' − ');}
 function renderAmountCalculator(){
-  const root=$('#modalRoot');if(!root||!activeCalculatorInput)return;
-  const backdrop=root.querySelector('.modal-backdrop');if(!backdrop)return;
+  if(!activeCalculatorInput)return;
+  const modal=activeCalculatorInput.closest('.modal');
+  const root=modal?$('#modalRoot'):$('#appRoot');
+  if(!root)return;
+  const backdrop=modal?modal.closest('.modal-backdrop'):null;
   let preview='';
   if(calculatorExpression){try{const result=evaluateCalculatorExpression(calculatorExpression);preview=result===null?'':String(result);}catch(_){preview='';}}
   let dock=root.querySelector('.amount-calculator-dock');
   if(!dock){dock=document.createElement('div');dock.className='amount-calculator-dock';dock.setAttribute('role','region');dock.setAttribute('aria-label','金額計算機');root.appendChild(dock);}
   const keys=[['7','8','9','/'],['4','5','6','*'],['1','2','3','-'],['(','0',')','+'],['.','C','⌫','=']];
   dock.innerHTML=`<div class="amount-calculator-inner"><div class="amount-calculator-display"><div class="amount-calculator-expression">${esc(calculatorDisplayExpression())}</div><div class="amount-calculator-result">${preview!==''?esc(preview):'—'}</div></div><div class="amount-calculator-grid">${keys.flat().map(key=>`<button type="button" class="amount-calculator-key ${['/','*','-','+','(',')'].includes(key)?'operator':''} ${['C','⌫'].includes(key)?'utility':''} ${key==='='?'equals':''}" data-calc-key="${esc(key)}">${key==='/'?'÷':key==='*'?'×':key==='-'?'−':key==='C'?'清除':key}</button>`).join('')}</div><div class="amount-calculator-actions"><button type="button" class="amount-calculator-cancel" data-calc-action="cancel">取消</button><button type="button" class="amount-calculator-done" data-calc-action="done">完成並帶入金額</button></div></div>`;
-  backdrop.classList.add('calculator-visible');
+  if(backdrop)backdrop.classList.add('calculator-visible');
 }
 function showAmountCalculator(input){
   if(!input||!input.isConnected)return;
-  if(activeCalculatorInput===input&&$('#modalRoot .amount-calculator-dock'))return;
+  const modal=input.closest('.modal'),root=modal?$('#modalRoot'):$('#appRoot');
+  if(activeCalculatorInput===input&&root?.querySelector('.amount-calculator-dock'))return;
   activeCalculatorInput=input;calculatorExpression=String(input.value??'').trim();
-  input.setAttribute('inputmode','none');
+  if(input.dataset.moneyManual!=='true')input.setAttribute('inputmode','none');
   renderAmountCalculator();
-  const modal=input.closest('.modal');
   if(modal){requestAnimationFrame(()=>{if(!activeCalculatorInput||activeCalculatorInput!==input)return;const field=input.closest('.field')||input;const top=field.getBoundingClientRect().top-modal.getBoundingClientRect().top+modal.scrollTop;modal.scrollTo({top:Math.max(0,top-22),behavior:'smooth'});});}
 }
 function hideAmountCalculator(){
-  const root=$('#modalRoot');root?.querySelector('.amount-calculator-dock')?.remove();root?.querySelector('.modal-backdrop')?.classList.remove('calculator-visible');activeCalculatorInput=null;calculatorExpression='';
+  const modalRoot=$('#modalRoot'),appRoot=$('#appRoot');
+  modalRoot?.querySelector('.amount-calculator-dock')?.remove();
+  appRoot?.querySelector('.amount-calculator-dock')?.remove();
+  modalRoot?.querySelector('.modal-backdrop')?.classList.remove('calculator-visible');
+  activeCalculatorInput=null;calculatorExpression='';
 }
 function pressCalculatorKey(key){
   if(key==='C'){calculatorExpression='';}
@@ -1029,16 +1039,35 @@ function renderAdvanceRows(rows,type){
   if(!rows.length)return '<div class="empty">尚無代墊紀錄。</div>';
   return rows.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(a=>`<div class="advance-row"><div class="advance-main"><b>${esc(a.item||a.detail||'未填明細')}</b><div class="subtle">${esc(a.date||'')}${a.note?'・'+esc(a.note):''}</div></div><strong>${money(a.amount)}</strong><div class="toolbar"><button class="soft small" data-action="edit-advance" data-id="${esc(a.id)}" data-advance-type="${type}">編輯</button><button class="danger small" data-action="delete-advance" data-id="${esc(a.id)}" data-advance-type="${type}">刪除</button></div></div>`).join('');
 }
+async function switchSettlementMonth(nextMonth){
+  if(!isValidMonthValue(nextMonth))return;
+  const previousMonth=analysisMonth||thisMonth();
+  if(nextMonth===previousMonth)return;
+  if(activeCalculatorInput&&!finishAmountCalculator(true))return;
+  if(!cloudReady){showToast('正在同步最新雲端資料，完成後即可切換分帳月份。');return;}
+  try{
+    const {d}=collectSettlementForm(previousMonth);
+    const all={...(state.settings.monthlySettlements||{}),[previousMonth]:d};
+    await withBusy('正在保存本月分帳設定…',()=>apiMutation([{kind:'saveSetting',data:{key:'monthlySettlements',value:all}}]));
+    analysisMonth=nextMonth;renderSettlement();
+  }catch(err){showToast(err.message||String(err));renderSettlement();}
+}
+
 function renderSettlement(){
   currentPage='settlement';currentChildId=null;
   const month=analysisMonth||thisMonth(),d=settlementData(month),c=settlementCalc(month,d);
   const allMonths=Object.keys(state.settings.monthlySettlements||{}).sort().reverse();
   const legacyUnclassified=Array.isArray((state.settings.monthlySettlements||{})[month]?.advances)&&!Array.isArray((state.settings.monthlySettlements||{})[month]?.studioAdvances);
   shell(`<section class="panel"><div class="section-head"><div><button class="soft small" data-action="back-home">← 返回首頁</button><h2 style="margin-top:10px">🤝 ${esc(month)} 分帳結算</h2><div class="subtle">每個月份獨立計算，不跨月合併</div></div></div>
-    <div class="field"><label>結算月份</label><input class="month-picker" id="settlementMonth" type="month" value="${esc(month)}"></div>
+    <div class="home-month-control settlement-month-control">
+      <button type="button" class="home-month-arrow" data-action="settlement-prev-month" aria-label="上個月" title="上個月">‹</button>
+      <label class="home-month-select" title="點擊選擇年份及月份"><strong>${homeMonthLabel(month)}</strong><input type="month" id="settlementMonth" value="${esc(month)}" aria-label="選擇分帳結算年份及月份"></label>
+      <button type="button" class="home-month-arrow" data-action="settlement-next-month" aria-label="下個月" title="下個月">›</button>
+      <button type="button" class="home-month-return" data-action="settlement-current-month" ${month===thisMonth()?'hidden':''}>↩ 回到本月</button>
+    </div>
     <div class="settlement-grid">
-      <div class="settlement-card"><h3>一般收入分帳</h3><div class="subtle">當月一般收入合計（不含副食品費）</div><div class="settlement-total">${money(c.generalTotal)}</div><div class="subtle">分帳比例：${(d.generalRatio*100).toFixed(1)}%</div><div class="field" style="margin-top:10px"><label>本月手動分帳金額（選填，留空依比例計算）</label><input id="generalOverride" type="text" inputmode="none" data-money-input data-money-label="一般收入手動分帳金額" min="0" autocomplete="off" placeholder="依預設比例計算" value="${esc(d.generalOverride)}"></div><div class="subtle">目前分帳金額：<b>${money(c.generalShare)}</b></div></div>
-      <div class="settlement-card"><h3>副食品費分帳</h3><div class="subtle">所有孩童當月副食品費總額</div><div class="settlement-total">${money(c.foodTotal)}</div><div class="subtle" style="margin:8px 0">${c.foodByChild.length?c.foodByChild.map(t=>{const ch=state.children.find(x=>String(x.id)===String(t.childId));return `<div>${esc(ch?.name||'未知孩童')}：${money(t.amount)}</div>`;}).join(''):'尚無副食品費收入紀錄'}</div><div class="subtle">分帳比例：${(d.foodRatio*100).toFixed(1)}%</div><div class="field" style="margin-top:10px"><label>本月手動分帳金額（選填，留空依比例計算）</label><input id="foodOverride" type="text" inputmode="none" data-money-input data-money-label="副食品費手動分帳金額" min="0" autocomplete="off" placeholder="依預設比例計算" value="${esc(d.foodOverride)}"></div><div class="subtle">目前分帳金額：<b>${money(c.foodShare)}</b></div></div>
+      <div class="settlement-card"><h3>一般收入分帳</h3><div class="subtle">當月一般收入合計（不含副食品費）</div><div class="settlement-total">${money(c.generalTotal)}</div><div class="subtle">分帳比例：${(d.generalRatio*100).toFixed(1)}%</div><div class="field" style="margin-top:10px"><label>本月手動分帳金額（選填，留空依比例計算）</label><div class="money-entry-with-calculator"><input id="generalOverride" type="text" inputmode="decimal" data-money-input data-money-manual="true" data-money-label="一般收入手動分帳金額" min="0" autocomplete="off" placeholder="可直接輸入金額" value="${esc(d.generalOverride)}"><button type="button" class="money-calculator-trigger" data-money-calc-trigger>🧮 計算機</button></div></div><div class="subtle">目前分帳金額：<b>${money(c.generalShare)}</b></div></div>
+      <div class="settlement-card"><h3>副食品費分帳</h3><div class="subtle">所有孩童當月副食品費總額</div><div class="settlement-total">${money(c.foodTotal)}</div><div class="subtle" style="margin:8px 0">${c.foodByChild.length?c.foodByChild.map(t=>{const ch=state.children.find(x=>String(x.id)===String(t.childId));return `<div>${esc(ch?.name||'未知孩童')}：${money(t.amount)}</div>`;}).join(''):'尚無副食品費收入紀錄'}</div><div class="subtle">分帳比例：${(d.foodRatio*100).toFixed(1)}%</div><div class="field" style="margin-top:10px"><label>本月手動分帳金額（選填，留空依比例計算）</label><div class="money-entry-with-calculator"><input id="foodOverride" type="text" inputmode="decimal" data-money-input data-money-manual="true" data-money-label="副食品費手動分帳金額" min="0" autocomplete="off" placeholder="可直接輸入金額" value="${esc(d.foodOverride)}"><button type="button" class="money-calculator-trigger" data-money-calc-trigger>🧮 計算機</button></div></div><div class="subtle">目前分帳金額：<b>${money(c.foodShare)}</b></div></div>
     </div>
     <div class="settlement-card"><div class="section-head"><div><h3>同事代墊工作室款項</h3><div class="helper">同事先替工作室付款，增加同事應領金額。</div></div><button class="secondary small" data-action="add-advance" data-advance-type="coworker">＋ 新增代墊</button></div>${renderAdvanceRows(d.coworkerAdvances,'coworker')}<div class="category-breakdown"><span>同事代墊合計</span><strong>${money(c.coworkerAdvances)}</strong></div></div>
     <div class="settlement-card"><div class="section-head"><div><h3>工作室代墊同事款項</h3><div class="helper">工作室先替同事付款，從同事應領金額扣除。</div></div><button class="secondary small" data-action="add-advance" data-advance-type="studio">＋ 新增代墊</button></div>${renderAdvanceRows(d.studioAdvances,'studio')}<div class="category-breakdown"><span>工作室代墊合計</span><strong>${money(c.studioAdvances)}</strong></div></div>
@@ -1049,7 +1078,7 @@ function renderSettlement(){
 }
 function advanceForm(item={},advanceType='coworker'){
   const label=advanceType==='coworker'?'同事代墊工作室':'工作室代墊同事';
-  openModal(item.id?`編輯${label}明細`:`新增${label}明細`,`<div class="field"><label>日期</label><input name="date" type="date" required value="${esc(item.date||today())}"></div><div class="field"><label>明細</label><input name="item" required maxlength="120" value="${esc(item.item||item.detail||'')}" placeholder="例如：尿布、副食品、教具或用品"></div><div class="field"><label>金額</label><input name="amount" type="text" inputmode="none" data-money-input data-money-label="代墊金額" min="1" autocomplete="off" required value="${item.amount??''}"></div><div class="field"><label>備註（選填）</label><textarea name="note" placeholder="補充說明">${esc(item.note||'')}</textarea></div><div class="modal-actions"><button type="button" class="soft" data-action="close-modal">取消</button><button type="submit" class="primary">儲存</button></div>`,'advance');
+  openModal(item.id?`編輯${label}明細`:`新增${label}明細`,`<div class="field"><label>日期</label><input name="date" type="date" required value="${esc(item.date||today())}"></div><div class="field"><label>明細</label><input name="item" required maxlength="120" value="${esc(item.item||item.detail||'')}" placeholder="例如：尿布、副食品、教具或用品"></div><div class="field"><label>金額</label><div class="money-entry-with-calculator"><input name="amount" type="text" inputmode="decimal" data-money-input data-money-manual="true" data-money-label="代墊金額" min="1" autocomplete="off" required value="${item.amount??''}"><button type="button" class="money-calculator-trigger" data-money-calc-trigger>🧮 計算機</button></div></div><div class="field"><label>備註（選填）</label><textarea name="note" placeholder="補充說明">${esc(item.note||'')}</textarea></div><div class="modal-actions"><button type="button" class="soft" data-action="close-modal">取消</button><button type="submit" class="primary">儲存</button></div>`,'advance');
   $('#modalForm').dataset.id=item.id||'';$('#modalForm').dataset.advanceType=advanceType;
 }
 function collectSettlementForm(monthOverride=''){
@@ -1230,6 +1259,9 @@ async function handleAction(action,el) {
   if(action==='home-prev-month'){setHomeOverviewMonth(shiftMonthValue(homeOverviewMonth,-1));return;}
   if(action==='home-next-month'){setHomeOverviewMonth(shiftMonthValue(homeOverviewMonth,1));return;}
   if(action==='home-current-month'){setHomeOverviewMonth(thisMonth());return;}
+  if(action==='settlement-prev-month'){await switchSettlementMonth(shiftMonthValue(analysisMonth||thisMonth(),-1));return;}
+  if(action==='settlement-next-month'){await switchSettlementMonth(shiftMonthValue(analysisMonth||thisMonth(),1));return;}
+  if(action==='settlement-current-month'){await switchSettlementMonth(thisMonth());return;}
   if(action==='child-prev-month'){selectedMonth=shiftMonthValue(selectedMonth==='all'?thisMonth():selectedMonth,-1);render();return;}
   if(action==='child-next-month'){selectedMonth=shiftMonthValue(selectedMonth==='all'?thisMonth():selectedMonth,1);render();return;}
   if(action==='child-current-month'){selectedMonth=thisMonth();render();return;}
@@ -1461,6 +1493,12 @@ const ACTION_BUSY_LABELS={
   'cloud-backup':'正在建立雲端備份…','cloud-restore':'正在從雲端還原資料…','local-backup':'正在準備本機備份…',
   'save-settlement':'正在儲存本月分帳結算…','add-advance':'正在準備新增代墊明細…','edit-advance':'正在準備編輯代墊明細…','delete-advance':'正在刪除代墊明細…'
 };
+$('#appRoot').addEventListener('click',e=>{
+  const trigger=e.target.closest('[data-money-calc-trigger]');
+  if(!trigger)return;
+  const input=trigger.closest('.money-entry-with-calculator')?.querySelector('[data-money-input]');
+  if(input)showAmountCalculator(input);
+});
 $('#appRoot').addEventListener('click', async e=>{
   const target=e.target.closest('[data-action]');if(!target)return;
   if(target.dataset.action==='close-modal'&&e.target.closest('.modal'))return;
@@ -1485,10 +1523,16 @@ $('#modalRoot').addEventListener('click', async e=>{
 
 $('#modalRoot').addEventListener('focusin',e=>{
   const input=e.target.closest('[data-money-input]');
-  if(input){showAmountCalculator(input);return;}
+  if(input&&input.dataset.moneyManual!=='true'){showAmountCalculator(input);return;}
   if(e.target.matches('input,select,textarea')&&!e.target.closest('.amount-calculator-dock'))hideAmountCalculator();
 });
-$('#modalRoot').addEventListener('input',e=>{
+$('#modalRoot').addEventListener('click',e=>{
+  const trigger=e.target.closest('[data-money-calc-trigger]');
+  if(!trigger)return;
+  const input=trigger.closest('.money-entry-with-calculator')?.querySelector('[data-money-input]');
+  if(input)showAmountCalculator(input);
+});
+document.addEventListener('input',e=>{
   if(e.target===activeCalculatorInput){calculatorExpression=String(e.target.value||'');renderAmountCalculator();}
 });
 $('#modalRoot').addEventListener('click',e=>{
@@ -1497,7 +1541,7 @@ $('#modalRoot').addEventListener('click',e=>{
   if(e.target.closest('.amount-calculator-dock'))return;
   if(e.target.closest('.modal')&&e.target.matches('input,select,textarea'))return;
 });
-$('#modalRoot').addEventListener('click',e=>{
+document.addEventListener('click',e=>{
   const key=e.target.closest('[data-calc-key]');
   if(key){e.preventDefault();pressCalculatorKey(key.dataset.calcKey);return;}
   const action=e.target.closest('[data-calc-action]');
@@ -1519,14 +1563,8 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='analysisScope'){analysisChildId=e.target.value;renderAnalysis();}
   if(e.target.id==='analysisStartMonth'){analysisStartMonth=e.target.value||buildAnalysisMonths(thisMonth(),6)[0];if(analysisStartMonth>analysisEndMonth)analysisEndMonth=analysisStartMonth;renderAnalysis();}
   if(e.target.id==='analysisEndMonth'){analysisEndMonth=e.target.value||thisMonth();if(analysisEndMonth<analysisStartMonth)analysisStartMonth=analysisEndMonth;renderAnalysis();}
-  if(e.target.id==='settlementMonth'){
-    const previousMonth=analysisMonth||thisMonth(),nextMonth=e.target.value||thisMonth();
-    try{
-      const {d}=collectSettlementForm(previousMonth);
-      const all={...(state.settings.monthlySettlements||{}),[previousMonth]:d};
-      await withBusy('正在保存本月分帳設定…',()=>apiMutation([{kind:'saveSetting',data:{key:'monthlySettlements',value:all}}]));
-      analysisMonth=nextMonth;renderSettlement();
-    }catch(err){showToast(err.message||String(err));renderSettlement();}
+  if(e.target.id==='settlementMonth'&&isValidMonthValue(e.target.value)){
+    await switchSettlementMonth(e.target.value);
   }
   if(e.target.id==='localFileInput'&&e.target.files?.[0]){const file=e.target.files[0];withBusy('正在匯入本機備份…',()=>localRestore(file),null,'資料會分批寫入雲端試算表，請保持網路連線。').catch(err=>showToast(err.message||String(err))).finally(()=>e.target.value='');}
 });
