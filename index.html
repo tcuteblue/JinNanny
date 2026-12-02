@@ -226,7 +226,13 @@ button:disabled{cursor:not-allowed;opacity:.58;filter:saturate(.65);transform:no
 .home-controls button{min-width:0;min-height:43px;padding:8px 5px;font-size:13px;white-space:nowrap}
 .home-controls .tab{border-radius:13px}
 .home-controls .tab.active{transform:none}
-.statusline{transition:color .15s ease}
+.statusline{transition:color .15s ease;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.conflict-indicator{background:#fff0ed;color:#a84b40;border:1px solid #e8b9b1;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:750;white-space:nowrap}
+.conflict-card{border:1px solid #efddc5;border-radius:14px;padding:12px;margin:10px 0;background:#fffaf2}
+.conflict-columns{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:9px 0}
+.conflict-version{background:#fff;border:1px solid #f0e5d5;border-radius:10px;padding:10px;min-width:0;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.conflict-version strong{display:block;margin-bottom:4px}
+@media(max-width:520px){.conflict-columns{grid-template-columns:1fr}}
 .statusline[data-kind="ok"]{color:#55834e}
 .statusline[data-kind="offline"]{color:#b15d39}
 @media(max-width:380px){.home-controls{gap:5px}.home-controls button{font-size:12px;padding:7px 3px}}
@@ -518,6 +524,7 @@ function readLocalCache() {
   }
 }
 const PENDING_TX_KEY='studioIncomePendingTransactions.v1';
+const PENDING_TX_CONFLICTS_KEY='studioIncomePendingTransactionConflicts.v1';
 const BACKUP_PENDING_KEY='studioIncomeBackupPending.v1';
 const CLOUD_REVISION_KEY='studioIncomeCloudRevision.v1';
 const PENDING_SETTINGS_KEY='studioIncomePendingSettings.v1';
@@ -527,18 +534,80 @@ let backupSyncBusy=false;
 let backupRequestVersion=0;
 function readPendingTransactions(){try{const v=JSON.parse(localStorage.getItem(PENDING_TX_KEY)||'[]');return Array.isArray(v)?v:[];}catch(_){return [];}}
 function writePendingTransactions(list){try{localStorage.setItem(PENDING_TX_KEY,JSON.stringify(list));}catch(e){console.warn('待同步紀錄無法寫入本機',e);showToast('本機同步佇列儲存失敗，請確認裝置儲存空間。');}}
+function readTransactionConflicts(){try{const v=JSON.parse(localStorage.getItem(PENDING_TX_CONFLICTS_KEY)||'[]');return Array.isArray(v)?v:[];}catch(_){return [];}}
+function writeTransactionConflicts(list){try{localStorage.setItem(PENDING_TX_CONFLICTS_KEY,JSON.stringify(list));}catch(e){showToast('衝突資料無法保存於本機，請勿清除瀏覽器資料。');}updateConflictIndicator();}
 function mergePendingTransactions(target){const pending=readPendingTransactions();pending.forEach(item=>{const op=item&&item.op;if(!op||!op.data)return;const id=String(op.data.id||'');if(!id)return;if(op.kind==='saveTransaction'){const i=target.transactions.findIndex(x=>String(x.id)===id);if(i>=0)target.transactions[i]={...target.transactions[i],...op.data};else target.transactions.push(op.data);}else if(op.kind==='deleteTransaction'){target.transactions=target.transactions.filter(x=>String(x.id)!==id);}});return target;}
-function queueTransactionMutation(op){const list=readPendingTransactions();const id=String(op.data&&op.data.id||'');const key=op.kind+':'+id;const index=list.findIndex(x=>x.key===key);const item={key,op,queuedAt:new Date().toISOString()};if(index>=0)list[index]=item;else list.push(item);writePendingTransactions(list);}
+function queueTransactionMutation(op){const list=readPendingTransactions();const id=String(op.data&&op.data.id||'');const key=op.kind+':'+id;const index=list.findIndex(x=>x.key===key);const item={key,op,queuedAt:new Date().toISOString(),queueId:uid('q')};if(index>=0)list[index]=item;else list.push(item);writePendingTransactions(list);}
+function removeTransactionConflict(key){writeTransactionConflicts(readTransactionConflicts().filter(x=>x.key!==key));}
+function recordTransactionConflicts(conflicts){const list=readTransactionConflicts();(conflicts||[]).forEach(c=>{const kind=c.kind||c.op?.kind||'saveTransaction',id=String(c.id||c.local?.id||c.op?.data?.id||'');if(!id)return;const key=kind+':'+id;const existing=state.transactions.find(x=>String(x.id)===id)||null;const local=kind==='deleteTransaction'?(existing||c.local||c.op?.data):(c.local&&Object.keys(c.local).length?c.local:(c.op?.data||existing));const item={key,kind,id,local:local?{...local}:null,remote:c.remote?{...c.remote}:null,reason:c.reason||'雲端資料已被另一台裝置更新。',createdAt:new Date().toISOString()};const i=list.findIndex(x=>x.key===key);if(i>=0)list[i]=item;else list.push(item);});writeTransactionConflicts(list);}
+function updateConflictIndicator(){const el=$('#syncStatus');if(!el)return;const count=readTransactionConflicts().length;el.innerHTML=`<span>${esc(syncStatusText)}</span>${count?`<button type="button" class="conflict-indicator" data-action="review-conflicts">處理 ${count} 筆衝突</button>`:''}`;el.dataset.kind=syncStatusKind;}
 function readPendingSettings(){try{const v=JSON.parse(localStorage.getItem(PENDING_SETTINGS_KEY)||'[]');return Array.isArray(v)?v:[];}catch(_){return [];}}
 function queuePendingSetting(key,value){const list=readPendingSettings();const i=list.findIndex(x=>x.key===key);const item={key,value,queuedAt:new Date().toISOString()};if(i>=0)list[i]=item;else list.push(item);try{localStorage.setItem(PENDING_SETTINGS_KEY,JSON.stringify(list));localStorage.setItem(BACKUP_PENDING_KEY,'1');}catch(e){showToast('本機分帳待同步資料無法保存，請確認裝置儲存空間。');}}
 async function flushPendingSettings(){if(!navigator.onLine||!cloudReady)return;let list=readPendingSettings();while(list.length&&navigator.onLine){const item=list[0];const payload=base64UrlEncode(JSON.stringify({ops:[{kind:'saveSetting',data:{key:item.key,value:item.value}}]}));const result=await api('mutate',{data:payload});if(!result||!result.ok)throw new Error(result&&result.error||'設定同步失敗');cloudRevision=Number(result.revision||cloudRevision);try{localStorage.setItem(CLOUD_REVISION_KEY,String(cloudRevision));}catch(_){}list=readPendingSettings().filter(x=>x.key!==item.key);localStorage.setItem(PENDING_SETTINGS_KEY,JSON.stringify(list));}if(!list.length)requestCloudBackup();}
 async function requestCloudBackup(){backupRequestVersion++;try{localStorage.setItem(BACKUP_PENDING_KEY,'1');}catch(_){}if(backupSyncBusy||!navigator.onLine)return;backupSyncBusy=true;try{while(navigator.onLine){const version=backupRequestVersion;const r=await api('backup');if(!r||!r.ok)throw new Error(r&&r.message||'雲端備份未完成');if(version===backupRequestVersion){localStorage.removeItem(BACKUP_PENDING_KEY);break;}}}catch(e){setSyncStatus('☁️ 資料已同步，雲端備份待重試','loading');}finally{backupSyncBusy=false;}}
-async function flushTransactionQueue(){if(transactionSyncBusy||!navigator.onLine||!cloudReady)return;transactionSyncBusy=true;try{let list=readPendingTransactions();const hadPending=list.length>0;while(list.length&&navigator.onLine){const item=list[0];const payload=base64UrlEncode(JSON.stringify({ops:[item.op]}));const result=await api('mutate',{data:payload});if(!result||!result.ok)throw new Error(result&&result.error||'雲端寫入失敗');cloudRevision=Number(result.revision||cloudRevision);try{localStorage.setItem(CLOUD_REVISION_KEY,String(cloudRevision));}catch(_){}list=readPendingTransactions().filter(x=>x.key!==item.key);writePendingTransactions(list);}if(!list.length&&hadPending){requestCloudBackup();setSyncStatus('☁️ 雲端資料已同步','ok');}}catch(e){setSyncStatus('⚠️ 紀錄已保存在本機，雲端將自動補傳','offline');}finally{transactionSyncBusy=false;}}
-function saveTransactionLocalFirst(tx){tx={...tx,date:normalizeDateOnly(tx.date)};if(!tx.date)throw new Error('收支日期格式不正確，請重新選擇日期。');const index=state.transactions.findIndex(x=>String(x.id)===String(tx.id));if(index>=0)state.transactions[index]={...state.transactions[index],...tx};else state.transactions.push(tx);saveLocalCache();queueTransactionMutation({kind:'saveTransaction',data:tx});closeModal();render();showToast('收支紀錄已先儲存在本機，正在背景同步雲端');flushTransactionQueue();}
+async function flushTransactionQueue(){
+  if(transactionSyncBusy||!navigator.onLine||!cloudReady)return;
+  transactionSyncBusy=true;
+  let wroteAny=false,sawConflict=false;
+  try{
+    let list=readPendingTransactions();
+    const hadPending=list.length>0;
+    while(list.length&&navigator.onLine){
+      const item=list[0];
+      const sentQueueId=item.queueId||item.queuedAt||'';
+      const payload=base64UrlEncode(JSON.stringify({ops:[item.op]}));
+      const result=await api('mutate',{data:payload});
+      let current=readPendingTransactions();
+      const latestItem=current.find(x=>x.key===item.key);
+      const latestQueueId=latestItem&&(latestItem.queueId||latestItem.queuedAt||'');
+      const changedWhileSending=!!(latestItem&&latestQueueId!==sentQueueId);
+      if(result&&result.conflict){
+        const localData=changedWhileSending&&latestItem?.op?.data?latestItem.op.data:item.op.data;
+        const conflicts=(result.conflicts||[]).map(c=>String(c.id)===String(item.op?.data?.id)?{...c,local:localData}:c);
+        recordTransactionConflicts(conflicts);
+        // 同一筆若在請求途中又被修改，將最新本機內容一併移入衝突區，不會遺失較新的編輯。
+        current=current.filter(x=>x.key!==item.key);
+        writePendingTransactions(current);
+        list=current;
+        sawConflict=true;
+        continue;
+      }
+      if(!result||!result.ok)throw new Error(result&&result.error||'雲端寫入失敗');
+      wroteAny=true;
+      cloudRevision=Number(result.revision||cloudRevision);
+      try{localStorage.setItem(CLOUD_REVISION_KEY,String(cloudRevision));}catch(_){}
+      const applied=(result.applied||[]).find(x=>x.kind==='saveTransaction'&&String(x.id)===String(item.op?.data?.id));
+      if(applied){
+        const row=state.transactions.find(x=>String(x.id)===String(applied.id));
+        if(row){row.updatedAt=applied.updatedAt||row.updatedAt;row.versionToken=applied.versionToken||row.versionToken;}
+      }
+      if(changedWhileSending&&latestItem?.op?.kind==='saveTransaction'&&applied){
+        // 同一筆在前一筆上傳期間又被編輯：後一筆改用剛成功寫入的新版本作基準，再接續補傳。
+        latestItem.op.data.updatedAt=applied.updatedAt||latestItem.op.data.updatedAt||'';
+        latestItem.op.data.versionToken=applied.versionToken||latestItem.op.data.versionToken||'';
+        writePendingTransactions(current);
+      }else{
+        current=current.filter(x=>{
+          if(x.key!==item.key)return true;
+          const currentQueueId=x.queueId||x.queuedAt||'';
+          return changedWhileSending||currentQueueId!==sentQueueId;
+        });
+        writePendingTransactions(current);
+      }
+      saveLocalCache();
+      list=readPendingTransactions();
+    }
+    if(wroteAny)requestCloudBackup();
+    if(sawConflict)setSyncStatus('⚠️ 有收支紀錄發生版本衝突，請確認要保留哪一份','offline');
+    else if(!list.length&&hadPending)setSyncStatus('☁️ 雲端資料已同步','ok');
+  }catch(e){setSyncStatus('⚠️ 紀錄已保存在本機，雲端將自動補傳','offline');}
+  finally{transactionSyncBusy=false;}
+}
+
+function saveTransactionLocalFirst(tx,conflictKey=''){tx={...tx,date:normalizeDateOnly(tx.date)};if(!tx.date)throw new Error('收支日期格式不正確，請重新選擇日期。');const index=state.transactions.findIndex(x=>String(x.id)===String(tx.id));if(index>=0)state.transactions[index]={...state.transactions[index],...tx};else state.transactions.push(tx);saveLocalCache();queueTransactionMutation({kind:'saveTransaction',data:tx});if(conflictKey)removeTransactionConflict(conflictKey);closeModal();render();showToast('收支紀錄已先儲存在本機，正在背景同步雲端');flushTransactionQueue();}
 function setSyncStatus(message,kind='loading') {
   syncStatusText=message;syncStatusKind=kind;
-  const el=$('#syncStatus');
-  if(el){el.textContent=message;el.dataset.kind=kind;}
+  updateConflictIndicator();
 }
 function routeSnapshot() {
   return {__studioRoute:true,page:currentPage,childId:currentChildId,childTab,selectedMonth,showArchived,analysisChildId,analysisMonth,analysisStartMonth,analysisEndMonth};
@@ -698,8 +767,10 @@ function api(action, params={}) {
 async function apiMutation(ops, options={}) {
   const data = base64UrlEncode(JSON.stringify({ops}));
   const result = await api('mutate',{data});
-  if (!result.ok) throw new Error(result.error || '雲端寫入失敗。');
+  if(result&&result.conflict){recordTransactionConflicts(result.conflicts||[]);setSyncStatus('⚠️ 收支紀錄已在雲端變更，這次操作未覆寫雲端資料','offline');return result;}
+  if (!result || !result.ok) throw new Error(result&&result.error || '雲端寫入失敗。');
   cloudRevision=Number(result.revision||cloudRevision);try{localStorage.setItem(CLOUD_REVISION_KEY,String(cloudRevision));}catch(_){}
+  (result.applied||[]).forEach(applied=>{if(applied.kind!=='saveTransaction')return;const row=state.transactions.find(x=>String(x.id)===String(applied.id));if(row){row.updatedAt=applied.updatedAt||row.updatedAt;row.versionToken=applied.versionToken||row.versionToken;}});
   requestCloudBackup();
   if(options.refresh!==false){
     try { await loadState(false); }
@@ -794,11 +865,12 @@ function shell(content) {
         <button class="icon-btn" data-action="settings" title="設定與備份">⚙️</button>
       </div>
     </header>
-    <div id="syncStatus" class="statusline" data-kind="${esc(syncStatusKind)}">${esc(syncStatusText)}</div>
+    <div id="syncStatus" class="statusline" data-kind="${esc(syncStatusKind)}"><span>${esc(syncStatusText)}</span></div>
     <div id="devicePresence" class="device-presence" style="display:${activeDeviceCount>1?'block':'none'}">${activeDeviceCount>1?`📱 ${activeDeviceCount} 台裝置同時在線`:''}</div>
     ${content}
     <div class="footer">工作室收入記帳・專用雲端資料</div>`;
   updateInstallButton();
+  updateConflictIndicator();
 }
 function renderHome() {
   currentPage='home';
@@ -1156,7 +1228,7 @@ function getChildCategories(_childId,type=null) {
   });
 }
 
-function transactionForm(type='income',record={}) {
+function transactionForm(type='income',record={},options={}) {
   const editing=!!record.id; const chosenType=record.type||type;
   const categories=getChildCategories(currentChildId,chosenType);
   let previousCategory=record.categoryId?state.categories.find(c=>c.id===record.categoryId):null;
@@ -1176,6 +1248,9 @@ function transactionForm(type='income',record={}) {
     <div class="modal-actions"><button type="button" class="soft" data-action="close-modal">取消</button><button type="submit" class="primary">儲存紀錄</button></div>
   `,'transaction');
   $('#modalForm').dataset.id=record.id||''; $('#modalForm').dataset.childId=currentChildId;
+  $('#modalForm').dataset.baseUpdatedAt=options.baseUpdatedAt!==undefined?String(options.baseUpdatedAt||''):String(record.updatedAt||'');
+  $('#modalForm').dataset.baseVersionToken=options.baseVersionToken!==undefined?String(options.baseVersionToken||''):String(record.versionToken||'');
+  $('#modalForm').dataset.conflictKey=options.conflictKey||'';
   $('#txType').addEventListener('change',()=>refreshTransactionCategories());
   $('#txCategory').addEventListener('change',()=>{toggleGiftFields();toggleOvertimeFields(true);const cat=state.categories.find(c=>c.id===$('#txCategory').value);if(cat?.name==='托育費'&&$('#txType').value==='income'){const ch=state.children.find(x=>String(x.id)===String(currentChildId));const amount=$('[name=amount]');if(amount&&!amount.value&&Number(ch?.profile?.monthlyFee)>0)amount.value=Number(ch.profile.monthlyFee);}});
   toggleGiftFields();toggleOvertimeFields(false);const initialCat=state.categories.find(c=>c.id===$('#txCategory').value);if(!editing&&initialCat?.name==='托育費'&&chosenType==='income'){const ch=state.children.find(x=>String(x.id)===String(currentChildId));if(Number(ch?.profile?.monthlyFee)>0)$('[name=amount]').value=Number(ch.profile.monthlyFee);}
@@ -1255,9 +1330,58 @@ function editNoteTypeForm(type={}) {
   $('#modalForm').dataset.id=type.id||'';$('#modalForm').dataset.sort=type.sort||'';
 }
 
+function transactionConflictDescription(tx){
+  if(!tx)return '<div class="helper">雲端目前已找不到這筆紀錄（可能已被另一台裝置刪除）。</div>';
+  const type=tx.type==='expense'?'支出／退費':'收入';
+  const title=[tx.date,type,tx.category||'未分類'].filter(Boolean).join('・');
+  return `<div>${esc(title)}</div><div><strong>${money(tx.amount??tx.giftCash??0)}</strong>${tx.paymentMethod?'・'+esc(tx.paymentMethod):''}</div>${tx.note?`<div class="helper">備註：${esc(tx.note)}</div>`:''}${tx.giftItemName?`<div class="helper">禮品：${esc(tx.giftItemName)}</div>`:''}`;
+}
+function openTransactionConflictModal(){
+  const conflicts=readTransactionConflicts();
+  if(!conflicts.length){showToast('目前沒有待處理的收支衝突。');updateConflictIndicator();return;}
+  const body=conflicts.map(c=>`<div class="conflict-card"><strong>${c.kind==='deleteTransaction'?'刪除操作發生衝突':'收支紀錄發生衝突'}</strong><div class="helper">${esc(c.reason||'另一台裝置已更新這筆資料。')} 請選擇要保留的版本。</div><div class="conflict-columns"><div class="conflict-version"><strong>本機版本</strong>${transactionConflictDescription(c.local)}</div><div class="conflict-version"><strong>雲端版本</strong>${transactionConflictDescription(c.remote)}</div></div><div class="modal-actions"><button type="button" class="soft small" data-action="conflict-use-cloud" data-conflict-key="${esc(c.key)}">採用雲端版本</button>${c.kind==='deleteTransaction'?`<button type="button" class="danger small" data-action="conflict-delete-anyway" data-conflict-key="${esc(c.key)}">仍要刪除</button>`:`<button type="button" class="secondary small" data-action="conflict-keep-local" data-conflict-key="${esc(c.key)}">保留本機版本</button><button type="button" class="primary small" data-action="conflict-manual" data-conflict-key="${esc(c.key)}">手動整合</button>`}</div></div>`).join('');
+  openModal('收支資料版本衝突',`<p class="helper">同一筆收支紀錄在兩台裝置都被修改。系統沒有自動覆蓋任何一方；請逐筆選擇處理方式。完成前，本機版本會保留在此清單。</p>${body}<div class="modal-actions"><button type="button" class="soft" data-action="close-modal">稍後處理</button></div>`);
+}
+function resolveTransactionConflictUseCloud(key){
+  const c=readTransactionConflicts().find(x=>x.key===key);if(!c)return;
+  state.transactions=state.transactions.filter(x=>String(x.id)!==String(c.id));
+  if(c.remote)state.transactions.push({...c.remote});
+  saveLocalCache();removeTransactionConflict(key);closeModal();render();
+  if(readTransactionConflicts().length)openTransactionConflictModal();else showToast('已採用雲端版本，本機衝突已解除。');
+}
+function openManualTransactionConflict(key){
+  const c=readTransactionConflicts().find(x=>x.key===key);if(!c||!c.local)return;
+  const row={...c.local,updatedAt:c.remote?.updatedAt||'',versionToken:c.remote?.versionToken||''};
+  currentChildId=row.childId||currentChildId;
+  closeModal();transactionForm(row.type||'income',row,{baseUpdatedAt:c.remote?.updatedAt||'',baseVersionToken:c.remote?.versionToken||'',conflictKey:key});
+}
+function resolveTransactionConflictKeepLocal(key){
+  const c=readTransactionConflicts().find(x=>x.key===key);if(!c)return;
+  if(c.kind==='deleteTransaction'){return resolveTransactionConflictDeleteAnyway(key);}
+  if(!c.local){showToast('本機版本內容不完整，請選擇採用雲端版本。');return;}
+  const rebased={...c.local,updatedAt:c.remote?.updatedAt||'',versionToken:c.remote?.versionToken||''};
+  const i=state.transactions.findIndex(x=>String(x.id)===String(c.id));
+  if(i>=0)state.transactions[i]={...state.transactions[i],...rebased};else state.transactions.push(rebased);
+  saveLocalCache();queueTransactionMutation({kind:'saveTransaction',data:rebased});removeTransactionConflict(key);closeModal();render();
+  showToast('已保留本機內容，正以最新雲端版本為基準重新同步。');flushTransactionQueue();
+}
+async function resolveTransactionConflictDeleteAnyway(key){
+  const c=readTransactionConflicts().find(x=>x.key===key);if(!c)return;
+  if(!c.remote){state.transactions=state.transactions.filter(x=>String(x.id)!==String(c.id));saveLocalCache();removeTransactionConflict(key);closeModal();render();showToast('雲端已刪除這筆紀錄，本機也已同步移除。');return;}
+  const result=await apiMutation([{kind:'deleteTransaction',data:{id:c.id,baseUpdatedAt:c.remote.updatedAt||'',baseVersionToken:c.remote.versionToken||''}}]);
+  if(result&&result.conflict){showToast('雲端又有更新，已保留最新衝突版本，請再次確認。');openTransactionConflictModal();return;}
+  removeTransactionConflict(key);closeModal();
+  if(readTransactionConflicts().length)openTransactionConflictModal();else showToast('已依照最新雲端版本完成刪除。');
+}
+
 async function handleAction(action,el) {
   if(activeCalculatorInput&&['save-settlement','add-advance','edit-advance'].includes(action)&&!finishAmountCalculator(true))return;
   const id=el.dataset.id;
+  if(action==='review-conflicts'){openTransactionConflictModal();return;}
+  if(action==='conflict-use-cloud'){resolveTransactionConflictUseCloud(el.dataset.conflictKey);return;}
+  if(action==='conflict-keep-local'){await resolveTransactionConflictKeepLocal(el.dataset.conflictKey);return;}
+  if(action==='conflict-manual'){openManualTransactionConflict(el.dataset.conflictKey);return;}
+  if(action==='conflict-delete-anyway'){await resolveTransactionConflictDeleteAnyway(el.dataset.conflictKey);return;}
   if(action==='close-modal'){closeModal();return;}
   if(action==='audit-all'){renderAudit();pushRouteHistory();return;}
   if(action==='manage-contacts'){contactManager(id);return;}
@@ -1349,7 +1473,11 @@ async function handleAction(action,el) {
   if(action==='edit-transaction'){const r=state.transactions.find(x=>x.id===id);if(r)transactionForm(r.type,r);return;}
   if(action==='delete-transaction'){
     if(!confirm('確定刪除這筆收支紀錄？'))return;
-    await apiMutation([{kind:'deleteTransaction',data:{id}}]);showToast('收支紀錄已刪除');return;
+    const row=state.transactions.find(x=>String(x.id)===String(id));
+    if(!row){showToast('找不到這筆收支紀錄，請重新整理後再試。');return;}
+    const result=await apiMutation([{kind:'deleteTransaction',data:{id,baseUpdatedAt:row.updatedAt||'',baseVersionToken:row.versionToken||''}}]);
+    if(result&&result.conflict){showToast('雲端紀錄已被另一台裝置更新，請先處理衝突再決定是否刪除。');return;}
+    showToast('收支紀錄已刪除');return;
   }
   if(action==='add-note'){noteForm();return;}
   if(action==='edit-note'){const n=state.notes.find(x=>x.id===id);if(n)noteForm(n);return;}
@@ -1469,9 +1597,9 @@ async function handleFormSubmit(form) {
     const amount=Number(data.amount||0);
     if(!isGift&&!String(data.amount||'').trim())throw new Error('請填寫金額。');
     const txDate=normalizeDateOnly(data.date);if(!txDate)throw new Error('請選擇有效的收支日期。');
-    const tx={...old,id,childId,date:txDate,type:data.type,categoryId:category.id,category:category.name,amount,paymentMethod:data.paymentMethod||'',note:data.note||'',giftFestival:isGift?(data.giftFestival||''):'',giftCash:isGift?amount:0,giftItemName:isGift?(data.giftItemName||''):'',giftItemValue:isGift?Number(data.giftItemValue||0):0,overtimeStart:data.overtimeStart||'',overtimeEnd:data.overtimeEnd||''};
+    const tx={...old,id,childId,date:txDate,type:data.type,categoryId:category.id,category:category.name,amount,paymentMethod:data.paymentMethod||'',note:data.note||'',giftFestival:isGift?(data.giftFestival||''):'',giftCash:isGift?amount:0,giftItemName:isGift?(data.giftItemName||''):'',giftItemValue:isGift?Number(data.giftItemValue||0):0,overtimeStart:data.overtimeStart||'',overtimeEnd:data.overtimeEnd||'',updatedAt:form.dataset.baseUpdatedAt||'',versionToken:form.dataset.baseVersionToken||''};
     if(isGift&&amount===0&&!tx.giftItemName)throw new Error('禮金請至少填寫現金金額或禮品名稱。');
-    saveTransactionLocalFirst(tx);return;
+    saveTransactionLocalFirst(tx,form.dataset.conflictKey||'');return;
   }
   if(form.dataset.form==='note'){
     const childId=form.dataset.childId;const id=form.dataset.id||uid('note');
@@ -1518,7 +1646,7 @@ async function localRestore(file) {
   if(!ops.length){showToast('備份檔沒有可匯入的資料');return;}
   if(!confirm(`準備合併匯入 ${ops.length} 筆資料。現有資料不會被清除，識別碼相同的項目會更新。確定繼續？`))return;
   const batchSize=3;
-  for(let i=0;i<ops.length;i+=batchSize){updateBusyDetail(`正在寫入第 ${Math.floor(i/batchSize)+1} 批，共 ${Math.ceil(ops.length/batchSize)} 批。請保持網路連線。`);await apiMutation(ops.slice(i,i+batchSize));}
+  for(let i=0;i<ops.length;i+=batchSize){updateBusyDetail(`正在寫入第 ${Math.floor(i/batchSize)+1} 批，共 ${Math.ceil(ops.length/batchSize)} 批。請保持網路連線。`);const result=await apiMutation(ops.slice(i,i+batchSize));if(result&&result.conflict)throw new Error('匯入的收支紀錄與雲端版本不同，這一批沒有寫入；請先處理收支衝突，再重新匯入未完成的資料。');}
   showToast(`本機資料匯入完成，共處理 ${ops.length} 筆`);
 }
 
@@ -1527,7 +1655,7 @@ function showConnectionError(message) {
 }
 
 // 全域事件委派：凡涉及雲端讀寫，立即顯示處理遮罩與按鈕忙碌狀態。
-const NETWORK_ACTIONS=new Set(['archive-child','restore-child','delete-child','delete-transaction','delete-note','toggle-category','move-category','toggle-note-type','move-note-type','cloud-backup','cloud-restore','local-backup','save-settlement','delete-advance']);
+const NETWORK_ACTIONS=new Set(['conflict-keep-local','conflict-delete-anyway','archive-child','restore-child','delete-child','delete-transaction','delete-note','toggle-category','move-category','toggle-note-type','move-note-type','cloud-backup','cloud-restore','local-backup','save-settlement','delete-advance']);
 const ACTION_BUSY_LABELS={
   'archive-child':'正在更新孩童狀態…','restore-child':'正在恢復收托資料…','delete-child':'正在確認紀錄並永久刪除孩童…',
   'delete-transaction':'正在刪除收支紀錄…','delete-note':'正在刪除簡易記事…',
