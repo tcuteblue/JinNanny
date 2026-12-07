@@ -332,6 +332,8 @@ button:disabled{cursor:not-allowed;opacity:.58;filter:saturate(.65);transform:no
  .amount-calculator-key{height:36px}
 }
 
+
+.child-switcher{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;margin:10px 0 6px;max-width:520px}.child-switch-arrow{width:44px;height:44px;border:1px solid #eadcc8;border-radius:12px;background:#fff8ec;color:#76552f;font-size:30px;line-height:1;cursor:pointer;touch-action:manipulation}.child-switch-arrow:disabled{opacity:.28;cursor:default}.child-switch-name{text-align:center;min-width:0}.child-switch-name h2{margin:0!important;overflow-wrap:anywhere}.child-switch-name .subtle{margin-top:3px;font-size:12px}
 </style>
 </head>
 <body>
@@ -387,14 +389,13 @@ function evaluateCalculatorExpression(source){
   const text=String(source||'').replace(/\s+/g,'');
   if(!text) return null;
   if(text.length>120)throw new Error('算式太長，請分段計算。');
-  const tokens=text.match(/(?:\d+\.?\d*|\.\d+)|[()+\-*/]/g)||[];
-  if(tokens.join('')!==text)throw new Error('算式包含不支援的字元。');
+  const tokens=text.match(/(?:\d+\.?\d*|\.\d+)|[+\-*/]/g)||[];
+  if(tokens.join('')!==text)throw new Error('請使用數字及加、減、乘、除運算。');
   let index=0;
   const peek=()=>tokens[index];
   const take=()=>tokens[index++];
   function primary(){
     const token=take();
-    if(token==='('){const value=expression();if(take()!==')')throw new Error('括號尚未成對。');return value;}
     if(token===undefined||! /^(?:\d+\.?\d*|\.\d+)$/.test(token))throw new Error('請輸入完整算式。');
     const value=Number(token);if(!Number.isFinite(value))throw new Error('數字格式不正確。');return value;
   }
@@ -416,8 +417,8 @@ function renderAmountCalculator(){
   if(calculatorExpression){try{const result=evaluateCalculatorExpression(calculatorExpression);preview=result===null?'':String(result);}catch(_){preview='';}}
   let dock=root.querySelector('.amount-calculator-dock');
   if(!dock){dock=document.createElement('div');dock.className='amount-calculator-dock';dock.setAttribute('role','region');dock.setAttribute('aria-label','金額計算機');root.appendChild(dock);}
-  const keys=[['7','8','9','/'],['4','5','6','*'],['1','2','3','-'],['(','0',')','+'],['.','C','⌫','=']];
-  dock.innerHTML=`<div class="amount-calculator-inner"><div class="amount-calculator-display"><div class="amount-calculator-expression">${esc(calculatorDisplayExpression())}</div><div class="amount-calculator-result">${preview!==''?esc(preview):'—'}</div></div><div class="amount-calculator-grid">${keys.flat().map(key=>`<button type="button" class="amount-calculator-key ${['/','*','-','+','(',')'].includes(key)?'operator':''} ${['C','⌫'].includes(key)?'utility':''} ${key==='='?'equals':''}" data-calc-key="${esc(key)}">${key==='/'?'÷':key==='*'?'×':key==='-'?'−':key==='C'?'清除':key}</button>`).join('')}</div><div class="amount-calculator-actions"><button type="button" class="amount-calculator-cancel" data-calc-action="cancel">取消</button><button type="button" class="amount-calculator-done" data-calc-action="done">完成並帶入金額</button></div></div>`;
+  const keys=[['7','8','9','/'],['4','5','6','*'],['1','2','3','-'],['0','.','C','+'],['⌫','=']];
+  dock.innerHTML=`<div class="amount-calculator-inner"><div class="amount-calculator-display"><div class="amount-calculator-expression">${esc(calculatorDisplayExpression())}</div><div class="amount-calculator-result">${preview!==''?esc(preview):'—'}</div></div><div class="amount-calculator-grid">${keys.flat().map(key=>`<button type="button" class="amount-calculator-key ${['/','*','-','+'].includes(key)?'operator':''} ${['C','⌫'].includes(key)?'utility':''} ${key==='='?'equals':''}" data-calc-key="${esc(key)}">${key==='/'?'÷':key==='*'?'×':key==='-'?'−':key==='C'?'清除':key==='⌫'?'退格':key}</button>`).join('')}</div><div class="amount-calculator-actions"><button type="button" class="amount-calculator-cancel" data-calc-action="cancel">取消</button><button type="button" class="amount-calculator-done" data-calc-action="done">完成並帶入金額</button></div></div>`;
   if(backdrop)backdrop.classList.add('calculator-visible');
 }
 function showAmountCalculator(input){
@@ -937,13 +938,16 @@ function renderChild(child) {
   const filteredTotals=totals(selectedMonth==='all'?records:records.filter(r=>String(r.date||'').startsWith(selectedMonth)));
   const periodText=selectedMonth==='all'?'累計':(selectedMonth===thisMonth()?'本月':'所選月份');
   const tabs=[['ledger','收支明細'],['month','月份統計'],['notes','簡易記事']];
+  const siblingChildren=state.children.filter(c=>showArchived?c.status==='archived':c.status!=='archived').sort((a,b)=>String(a.name).localeCompare(String(b.name),'zh-TW'));
+  const childIndex=siblingChildren.findIndex(c=>String(c.id)===String(child.id));
+  const previousChild=siblingChildren[childIndex-1],nextChild=siblingChildren[childIndex+1];
   let body='';
   if(childTab==='ledger') body=renderLedger(child,records);
   else if(childTab==='month') body=renderMonth(child,records);
   else body=renderNotes(child);
   shell(`
     <section class="panel">
-      <div class="section-head"><div><button class="soft small" data-action="back-home">← 返回孩童列表</button><h2 style="margin-top:10px">🧸 ${esc(child.name)}${child.status==='archived'?' <span class="subtle">（已離托）</span>':''}</h2><div class="subtle">個別收支、禮金與照顧記事</div></div></div>
+      <div class="section-head"><div style="width:100%"><button class="soft small" data-action="back-home">← 返回孩童列表</button><div class="child-switcher"><button type="button" class="child-switch-arrow" data-action="child-prev" ${previousChild?'':'disabled'} aria-label="上一位孩童" title="上一位孩童">‹</button><div class="child-switch-name"><h2>🧸 ${esc(child.name)}${child.status==='archived'?' <span class="subtle">（已離托）</span>':''}</h2><div class="subtle">第 ${Math.max(0,childIndex)+1} 位／共 ${siblingChildren.length} 位</div></div><button type="button" class="child-switch-arrow" data-action="child-next" ${nextChild?'':'disabled'} aria-label="下一位孩童" title="下一位孩童">›</button></div><div class="subtle">個別收支、禮金與照顧記事</div></div></div>
       ${renderChildProfileSummary(child)}
       ${renderChildMonthControl()}
       <div class="summary-grid"><div class="summary-card"><span>${periodText}收入</span><strong class="income">${money(filteredTotals.income)}</strong></div><div class="summary-card"><span>${periodText}支出／退費</span><strong class="expense">${money(filteredTotals.expense)}</strong></div><div class="summary-card"><span>${periodText}收入淨額</span><strong class="net">${money(filteredTotals.net)}</strong></div></div>
@@ -1073,46 +1077,52 @@ function renderAnalysis() {
 }
 
 
-function settlementRules(){
-  const raw=state.settings.settlementRules||{};
-  const asRatio=(v,fallback)=>v!==undefined&&v!==null&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=1?Number(v):fallback;
-  const monthKeys=Object.keys(state.settings.monthlySettlements||{}).sort().reverse();
-  const latest=monthKeys.length?(state.settings.monthlySettlements[monthKeys[0]]||{}):{};
-  return {generalRatio:asRatio(raw.generalRatio,asRatio(latest.generalRatio,1/3)),foodRatio:asRatio(raw.foodRatio,asRatio(latest.foodRatio,1/3))};
-}
-function settlementRulesForm(){
-  const r=settlementRules();
-  openModal('分帳規則設定',`<p class="helper">設定每月分帳的預設比例。一般收入與副食品費分開計算；每個月份仍可在結算頁輸入該月手動金額。</p><div class="field"><label>一般收入分帳比例（%）</label><input name="generalRatio" type="number" min="0" max="100" step="0.1" required value="${(r.generalRatio*100).toFixed(1)}"></div><div class="field"><label>副食品費分帳比例（%）</label><input name="foodRatio" type="number" min="0" max="100" step="0.1" required value="${(r.foodRatio*100).toFixed(1)}"></div><div class="modal-actions"><button type="button" class="soft" data-action="close-modal">取消</button><button type="submit" class="primary">儲存分帳規則</button></div>`,'settlementRules');
-}
 function settlementData(month){
   const all=state.settings.monthlySettlements||{};
   const raw=all[month]||{};
-  const rules=settlementRules();
+  const shareOverrides=raw.shareOverrides&&typeof raw.shareOverrides==='object'?{...raw.shareOverrides}:{};
+  // 舊版只有「一般收入」及「副食品費」手動金額；首次讀取時拆分成各類別金額，保留舊結算總額。
+  if(!raw.shareOverrides||typeof raw.shareOverrides!=='object'){
+    const oldRows=state.transactions.filter(t=>String(t.date||'').startsWith(month)&&t.type==='income');
+    const oldTotals={childcare:0,food:0,overtime:0,gift:0,other:0};
+    oldRows.forEach(t=>{const key=classifySettlementIncome(t);oldTotals[key]+=Number(t.amount||0);});
+    if(raw.foodOverride!==undefined&&raw.foodOverride!==null&&raw.foodOverride!=='')shareOverrides.food=String(raw.foodOverride);
+    if(raw.generalOverride!==undefined&&raw.generalOverride!==null&&raw.generalOverride!==''){
+      const keys=['childcare','overtime','gift','other'],weight=keys.reduce((sum,k)=>sum+oldTotals[k],0);let assigned=0;
+      keys.forEach((key,i)=>{const amount=i===keys.length-1?Number(raw.generalOverride)-assigned:(weight>0?Math.round(Number(raw.generalOverride)*oldTotals[key]/weight):(i===0?Number(raw.generalOverride):0));shareOverrides[key]=String(amount);assigned+=amount;});
+    }
+  }
   return {
-    generalRatio:raw.generalRatio!==undefined&&raw.generalRatio!==''?Number(raw.generalRatio):rules.generalRatio,
-    foodRatio:raw.foodRatio!==undefined&&raw.foodRatio!==''?Number(raw.foodRatio):rules.foodRatio,
-    generalOverride:raw.generalOverride??'',foodOverride:raw.foodOverride??'',
+    shareOverrides,
     coworkerAdvances:Array.isArray(raw.coworkerAdvances)?raw.coworkerAdvances:[],
-    // 舊版「代墊物品」曾直接從應付同事金額扣除，沿用為「工作室代墊同事」以保持舊結算結果一致。
     studioAdvances:Array.isArray(raw.studioAdvances)?raw.studioAdvances:(Array.isArray(raw.advances)?raw.advances:[]),
     memo:raw.memo||''
   };
 }
+function classifySettlementIncome(t){
+  const name=String(t.category||'').trim();
+  if(t.categoryId==='cat_gift'||name==='禮金'||Number(t.giftCash||0)>0||t.giftItemName)return 'gift';
+  if(/副食品/.test(name))return 'food';
+  if(/延托/.test(name))return 'overtime';
+  if(/托育費/.test(name))return 'childcare';
+  return 'other';
+}
 function settlementCalc(month,d){
   const rows=state.transactions.filter(t=>String(t.date||'').startsWith(month)&&t.type==='income');
-  const foodRows=rows.filter(t=>/副食品/.test(String(t.category||'')));
-  const foodByChild=Object.values(foodRows.reduce((acc,t)=>{const key=String(t.childId||'');if(!acc[key])acc[key]={childId:key,amount:0};acc[key].amount+=Number(t.amount||0);return acc;},{}));
-  const generalRows=rows.filter(t=>!/副食品/.test(String(t.category||'')));
+  const labels={childcare:'托育費',food:'副食品費',overtime:'延托費',gift:'禮金',other:'其他收入'};
+  const totalsByType={childcare:0,food:0,overtime:0,gift:0,other:0};
+  rows.forEach(t=>{const key=classifySettlementIncome(t);totalsByType[key]+=Number(t.amount||0);});
+  const sharesByType={};
+  Object.keys(totalsByType).forEach(key=>{
+    const override=d.shareOverrides?.[key];
+    sharesByType[key]=override!==undefined&&override!==null&&override!==''?Number(override):Math.round(totalsByType[key]/3);
+  });
   const totalIncome=rows.reduce((a,t)=>a+Number(t.amount||0),0);
-  const generalTotal=generalRows.reduce((a,t)=>a+Number(t.amount||0),0);
-  const foodTotal=foodRows.reduce((a,t)=>a+Number(t.amount||0),0);
-  const generalShare=d.generalOverride!==''&&d.generalOverride!=null?Number(d.generalOverride):Math.round(generalTotal*Number(d.generalRatio??1/3));
-  const foodShare=d.foodOverride!==''&&d.foodOverride!=null?Number(d.foodOverride):Math.round(foodTotal*Number(d.foodRatio??1/3));
+  const entitled=Object.values(sharesByType).reduce((a,v)=>a+Number(v||0),0);
   const coworkerAdvances=(d.coworkerAdvances||[]).reduce((a,x)=>a+Number(x.amount||0),0);
   const studioAdvances=(d.studioAdvances||[]).reduce((a,x)=>a+Number(x.amount||0),0);
-  const entitled=generalShare+foodShare;
   const due=entitled+coworkerAdvances-studioAdvances;
-  return {totalIncome,generalTotal,foodTotal,generalShare,foodShare,entitled,coworkerAdvances,studioAdvances,due,studioIncome:totalIncome-due,foodRows,foodByChild};
+  return {totalIncome,totalsByType,sharesByType,labels,entitled,coworkerAdvances,studioAdvances,due,studioIncome:totalIncome-due};
 }
 function renderAdvanceRows(rows,type){
   if(!rows.length)return '<div class="empty">尚無代墊紀錄。</div>';
@@ -1146,14 +1156,12 @@ function renderSettlement(){
       <button type="button" class="home-month-arrow" data-action="settlement-next-month" aria-label="下個月" title="下個月">›</button>
       <button type="button" class="home-month-return" data-action="settlement-current-month" ${month===thisMonth()?'hidden':''}>↩ 回到本月</button>
     </div>
-    <div class="settlement-grid">
-      <div class="settlement-card"><h3>一般收入分帳</h3><div class="subtle">當月一般收入合計（不含副食品費）</div><div class="settlement-total">${money(c.generalTotal)}</div><div class="subtle">分帳比例：${(d.generalRatio*100).toFixed(1)}%</div><div class="field" style="margin-top:10px"><label>本月手動分帳金額（選填，留空依比例計算）</label><input id="generalOverride" type="text" inputmode="none" data-money-input data-money-label="一般收入手動分帳金額" min="0" autocomplete="off" placeholder="點擊欄位開啟計算機" value="${esc(d.generalOverride)}"></div><div class="subtle">目前分帳金額：<b>${money(c.generalShare)}</b></div></div>
-      <div class="settlement-card"><h3>副食品費分帳</h3><div class="subtle">所有孩童當月副食品費總額</div><div class="settlement-total">${money(c.foodTotal)}</div><div class="subtle" style="margin:8px 0">${c.foodByChild.length?c.foodByChild.map(t=>{const ch=state.children.find(x=>String(x.id)===String(t.childId));return `<div>${esc(ch?.name||'未知孩童')}：${money(t.amount)}</div>`;}).join(''):'尚無副食品費收入紀錄'}</div><div class="subtle">分帳比例：${(d.foodRatio*100).toFixed(1)}%</div><div class="field" style="margin-top:10px"><label>本月手動分帳金額（選填，留空依比例計算）</label><input id="foodOverride" type="text" inputmode="none" data-money-input data-money-label="副食品費手動分帳金額" min="0" autocomplete="off" placeholder="點擊欄位開啟計算機" value="${esc(d.foodOverride)}"></div><div class="subtle">目前分帳金額：<b>${money(c.foodShare)}</b></div></div>
-    </div>
+    <div class="settlement-grid">${['childcare','food','overtime','gift'].map(key=>`<div class="settlement-card"><h3>${c.labels[key]}分帳</h3><div class="subtle">當月${c.labels[key]}收入</div><div class="settlement-total">${money(c.totalsByType[key])}</div><div class="subtle">同事分帳比例：33.333%（三分之一）</div><div class="field" style="margin-top:8px"><label>本月手動分帳金額（選填，留空依三分之一計算）</label><input id="shareOverride_${key}" type="text" inputmode="none" data-money-input data-money-label="${c.labels[key]}手動分帳金額" min="0" autocomplete="off" placeholder="點擊欄位開啟計算機" value="${esc(d.shareOverrides?.[key]??'')}"></div><div class="subtle">同事應領：<b>${money(c.sharesByType[key])}</b></div></div>`).join('')}</div>
+    ${c.totalsByType.other?`<div class="settlement-card"><h3>其他收入分帳</h3><div class="subtle">未歸入上述四類的收入</div><div class="settlement-total">${money(c.totalsByType.other)}</div><div class="subtle">同事分帳比例：33.333%（三分之一）</div><div class="subtle">同事應領：<b>${money(c.sharesByType.other)}</b></div></div>`:''}
     <div class="settlement-card"><div class="section-head"><div><h3>同事代墊工作室款項</h3><div class="helper">同事先替工作室付款，增加同事應領金額。</div></div><button class="secondary small" data-action="add-advance" data-advance-type="coworker">＋ 新增代墊</button></div>${renderAdvanceRows(d.coworkerAdvances,'coworker')}<div class="category-breakdown"><span>同事代墊合計</span><strong>${money(c.coworkerAdvances)}</strong></div></div>
     <div class="settlement-card"><div class="section-head"><div><h3>工作室代墊同事款項</h3><div class="helper">工作室先替同事付款，從同事應領金額扣除。</div></div><button class="secondary small" data-action="add-advance" data-advance-type="studio">＋ 新增代墊</button></div>${renderAdvanceRows(d.studioAdvances,'studio')}<div class="category-breakdown"><span>工作室代墊合計</span><strong>${money(c.studioAdvances)}</strong></div></div>
     ${legacyUnclassified?'<div class="helper">舊版代墊紀錄已依原本「從應付金額扣除」的方式保留為工作室代墊同事款項。</div>':''}
-    <div class="settlement-card"><h3>本月結算結果</h3><div class="category-breakdown"><span>應領（一般收入＋副食品費）</span><b>${money(c.entitled)}</b></div><div class="category-breakdown"><span>同事代墊</span><b class="income">＋${money(c.coworkerAdvances)}</b></div><div class="category-breakdown"><span>工作室代墊</span><b class="expense">−${money(c.studioAdvances)}</b></div><div class="category-breakdown"><strong>應付同事</strong><strong class="settlement-total">${money(c.due)}</strong></div><div class="global-setting-note">應付＝應領＋同事代墊－工作室代墊。這裡只計算應付金額，不記錄已付／未付狀態；實際付款請以存摺或簽收條為準。</div><div class="category-breakdown"><span>分帳後工作室收入（原始收入－應付）</span><strong class="income">${money(c.studioIncome)}</strong></div><div class="modal-actions"><button class="primary" data-action="save-settlement">儲存本月結算</button></div></div>
+    <div class="settlement-card"><h3>本月結算結果</h3><div class="category-breakdown"><span>應領（托育費＋副食品費＋延托費＋禮金${c.totalsByType.other?'＋其他收入':''}）</span><b>${money(c.entitled)}</b></div><div class="category-breakdown"><span>同事代墊</span><b class="income">＋${money(c.coworkerAdvances)}</b></div><div class="category-breakdown"><span>工作室代墊</span><b class="expense">−${money(c.studioAdvances)}</b></div><div class="category-breakdown"><strong>應付同事</strong><strong class="settlement-total">${money(c.due)}</strong></div><div class="global-setting-note">應付＝應領＋同事代墊－工作室代墊。這裡只計算應付金額，不記錄已付／未付狀態；實際付款請以存摺或簽收條為準。</div><div class="category-breakdown"><span>分帳後工作室收入（原始收入－應付）</span><strong class="income">${money(c.studioIncome)}</strong></div><div class="modal-actions"><button class="primary" data-action="save-settlement">儲存本月結算</button></div></div>
     <div class="settlement-card"><h3>歷史結算月份</h3>${allMonths.length?allMonths.map(m=>`<button class="soft small" style="margin:3px" data-action="open-settlement-month" data-month="${esc(m)}">${esc(m)}</button>`).join(''):'<div class="helper">儲存代墊或結算後會保留每月歷史紀錄。</div>'}</div>
   </section>`);
 }
@@ -1164,10 +1172,9 @@ function advanceForm(item={},advanceType='coworker'){
 }
 function collectSettlementForm(monthOverride=''){
   const month=monthOverride||$('#settlementMonth')?.value||thisMonth(),d=settlementData(month);
-  const generalOverride=$('#generalOverride')?.value??d.generalOverride;
-  const foodOverride=$('#foodOverride')?.value??d.foodOverride;
-  if((generalOverride!==''&&(!Number.isFinite(Number(generalOverride))||Number(generalOverride)<0))||(foodOverride!==''&&(!Number.isFinite(Number(foodOverride))||Number(foodOverride)<0)))throw new Error('本月手動分帳金額不可小於 0，且必須是有效數字。');
-  d.generalOverride=generalOverride;d.foodOverride=foodOverride;
+  const keys=['childcare','food','overtime','gift'];
+  keys.forEach(key=>{const value=$('#shareOverride_'+key)?.value;if(value!==undefined)d.shareOverrides[key]=value;});
+  for(const [key,value] of Object.entries(d.shareOverrides||{}))if(value!==''&&(!Number.isFinite(Number(value))||Number(value)<0))throw new Error('手動分帳金額不可小於 0，且必須是有效數字。');
   return {month,d};
 }
 
@@ -1182,7 +1189,7 @@ function renderSettings() {
     <div class="settings-list">
       <button class="setting-tile" data-action="manage-categories"><strong>🧾 收入／支出項目設定</strong><span class="subtle">全體孩童共用，可新增、編輯、停用及排序</span></button>
       <button class="setting-tile" data-action="manage-note-types"><strong>📝 簡易記事類型設定</strong><span class="subtle">全體孩童共用，可自由新增、編輯、停用及排序</span></button>
-      <button class="setting-tile" data-action="settlement-rules"><strong>⚖️ 分帳規則設定</strong><span class="subtle">設定一般收入及副食品費的預設分帳比例；每月結算時可另作調整</span></button>
+      <div class="setting-tile"><strong>⚖️ 分帳規則</strong><span class="subtle">托育費、副食品費、延托費及禮金各自計算，同事每類預設分得三分之一。</span></div>
     </div>
     <hr class="divider"><h3 style="font-size:16px">備份與還原</h3>
     <div class="backup-grid">
@@ -1395,6 +1402,15 @@ async function handleAction(action,el) {
   if(action==='settlement-prev-month'){await switchSettlementMonth(shiftMonthValue(analysisMonth||thisMonth(),-1));return;}
   if(action==='settlement-next-month'){await switchSettlementMonth(shiftMonthValue(analysisMonth||thisMonth(),1));return;}
   if(action==='settlement-current-month'){await switchSettlementMonth(thisMonth());return;}
+  if(action==='child-prev'||action==='child-next'){
+    const siblings=state.children.filter(c=>showArchived?c.status==='archived':c.status!=='archived').sort((a,b)=>String(a.name).localeCompare(String(b.name),'zh-TW'));
+    const index=siblings.findIndex(c=>String(c.id)===String(currentChildId));
+    const next=siblings[index+(action==='child-prev'?-1:1)];
+    if(!next)return;
+    // 詳情頁的編輯皆在獨立視窗完成；若計算機仍開啟，先完成輸入才允許切換。
+    if(activeCalculatorInput&&!finishAmountCalculator(true))return;
+    currentChildId=next.id;currentPage='home';pushRouteHistory();render();return;
+  }
   if(action==='child-prev-month'){selectedMonth=shiftMonthValue(selectedMonth==='all'?thisMonth():selectedMonth,-1);render();return;}
   if(action==='child-next-month'){selectedMonth=shiftMonthValue(selectedMonth==='all'?thisMonth():selectedMonth,1);render();return;}
   if(action==='child-current-month'){selectedMonth=thisMonth();render();return;}
