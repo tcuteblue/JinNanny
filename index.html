@@ -298,20 +298,13 @@ button:disabled{cursor:not-allowed;opacity:.58;filter:saturate(.65);transform:no
 .child-month-scope{display:flex;justify-content:flex-end;margin-top:7px}
 .amount-calculator-dock{position:fixed;left:0;right:0;bottom:0;z-index:35;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#fffaf1f2,#fff8eafa);border-top:1px solid #e9d7ba;box-shadow:0 -8px 28px #56361c22;backdrop-filter:blur(12px)}
 .amount-calculator-inner{width:min(540px,100%);margin:0 auto}
-.amount-calculator-display{border:1px solid #eadcc7;border-radius:12px;background:#fff;padding:7px 12px;margin-bottom:7px;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.amount-calculator-expression{font-size:15px;color:#80684e;overflow-wrap:anywhere;min-width:0}
-.amount-calculator-result{font-size:20px;font-weight:850;color:#684719;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.amount-calculator-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-.amount-calculator-key{height:42px;border:1px solid #ecdfcd;border-radius:10px;background:#fff;color:#493a2b;font-size:18px;font-weight:750;box-shadow:0 1px 2px #6a4b2710;touch-action:manipulation}
+.amount-calculator-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(5,42px);gap:5px}
+.amount-calculator-key{width:100%;height:100%;border:1px solid #ecdfcd;border-radius:10px;background:#fff;color:#493a2b;font-size:18px;font-weight:750;box-shadow:0 1px 2px #6a4b2710;touch-action:manipulation}
 .amount-calculator-key.operator{background:#fff0cf;color:#895b17;border-color:#f1d69e}
 .amount-calculator-key.utility{background:#f8eee0;color:#795b3a}
-.amount-calculator-key.equals{background:#f4d994;color:#684719}
-.amount-calculator-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:7px;margin-top:7px}
-.amount-calculator-actions button{height:39px;border-radius:10px;font-weight:750}
-.amount-calculator-cancel{background:#fff;border:1px solid #eadcc7;color:#795b3a}
-.amount-calculator-done{background:linear-gradient(135deg,#f6b72d,#f18b37);color:#fff}
-.modal-backdrop.calculator-visible{align-items:flex-start;justify-content:center;padding-top:10px;padding-bottom:calc(365px + env(safe-area-inset-bottom));overflow-y:auto}
-.modal-backdrop.calculator-visible .modal{max-height:calc(100dvh - 385px - env(safe-area-inset-bottom));margin:0 auto}
+.amount-calculator-key.equals{grid-column:4;grid-row:4 / span 2;background:linear-gradient(135deg,#f6b72d,#f18b37);color:#fff;border-color:#e9a33a;font-size:17px;font-weight:850;white-space:nowrap}
+.modal-backdrop.calculator-visible{align-items:flex-start;justify-content:center;padding-top:10px;padding-bottom:calc(280px + env(safe-area-inset-bottom));overflow-y:auto}
+.modal-backdrop.calculator-visible .modal{max-height:calc(100dvh - 300px - env(safe-area-inset-bottom));margin:0 auto}
 @media(max-width:620px){
  .home-summary-head{align-items:stretch;flex-direction:column}
  .home-summary-head>div:first-child{width:100%}
@@ -321,19 +314,19 @@ button:disabled{cursor:not-allowed;opacity:.58;filter:saturate(.65);transform:no
  .home-month-select strong{font-size:13px}
  .home-month-return{justify-self:stretch;margin:0;padding:5px 7px;font-size:11px;border-radius:10px}
  .home-month-return[hidden]{display:none}
- .modal-backdrop.calculator-visible{padding-top:8px;padding-left:9px;padding-right:9px;padding-bottom:calc(365px + env(safe-area-inset-bottom))}
- .modal-backdrop.calculator-visible .modal{max-height:calc(100dvh - 385px - env(safe-area-inset-bottom));padding:15px}
+ .modal-backdrop.calculator-visible{padding-top:8px;padding-left:9px;padding-right:9px;padding-bottom:calc(270px + env(safe-area-inset-bottom))}
+ .modal-backdrop.calculator-visible .modal{max-height:calc(100dvh - 290px - env(safe-area-inset-bottom));padding:15px}
  .amount-calculator-dock{padding-left:9px;padding-right:9px}
- .amount-calculator-key{height:40px}
+ .amount-calculator-grid{grid-template-rows:repeat(5,40px)}
 }
 @media(max-height:700px){
- .modal-backdrop.calculator-visible{padding-bottom:calc(330px + env(safe-area-inset-bottom))}
- .modal-backdrop.calculator-visible .modal{max-height:calc(100dvh - 350px - env(safe-area-inset-bottom))}
- .amount-calculator-key{height:36px}
+ .modal-backdrop.calculator-visible{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
+ .modal-backdrop.calculator-visible .modal{max-height:calc(100dvh - 270px - env(safe-area-inset-bottom))}
+ .amount-calculator-grid{grid-template-rows:repeat(5,36px)}
 }
 
 
-.child-switcher{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;margin:10px 0 6px;max-width:520px}.child-switch-arrow{width:44px;height:44px;border:1px solid #eadcc8;border-radius:12px;background:#fff8ec;color:#76552f;font-size:30px;line-height:1;cursor:pointer;touch-action:manipulation}.child-switch-arrow:disabled{opacity:.28;cursor:default}.child-switch-name{text-align:center;min-width:0}.child-switch-name h2{margin:0!important;overflow-wrap:anywhere}.child-switch-name .subtle{margin-top:3px;font-size:12px}
+.child-switcher{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;margin:10px 0 6px;max-width:520px}.child-switcher.is-sticky{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;padding:7px 9px;margin:0 -7px 6px;max-width:534px;border:1px solid rgba(234,220,200,.96);border-radius:14px;background:rgba(255,250,240,.97);box-shadow:0 5px 17px rgba(73,53,40,.13);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}.child-switch-arrow{width:44px;height:44px;border:1px solid #eadcc8;border-radius:12px;background:#fff8ec;color:#76552f;font-size:30px;line-height:1;cursor:pointer;touch-action:manipulation}.child-switch-arrow:disabled{opacity:.28;cursor:default}.child-switch-name{text-align:center;min-width:0}.child-switch-name h2{margin:0!important;overflow-wrap:anywhere}.child-switch-name .subtle{margin-top:3px;font-size:12px}
 </style>
 </head>
 <body>
@@ -385,6 +378,8 @@ function setHomeOverviewMonth(value){if(!isValidMonthValue(value))return;homeOve
 let homeOverviewMonth = readHomeOverviewMonth();
 let activeCalculatorInput = null;
 let calculatorExpression = '';
+let calculatorInitialValue = '';
+let calculatorEvaluated = false;
 function evaluateCalculatorExpression(source){
   const text=String(source||'').replace(/\s+/g,'');
   if(!text) return null;
@@ -406,48 +401,92 @@ function evaluateCalculatorExpression(source){
   if(!Number.isFinite(result))throw new Error('計算結果超出可處理範圍。');
   return Number(result.toFixed(2));
 }
-function calculatorDisplayExpression(){return (calculatorExpression||'0').replace(/\*/g,' × ').replace(/\//g,' ÷ ').replace(/\+/g,' + ').replace(/-/g,' − ');}
+function normalizeCalculatorInput(value){
+  return String(value??'').replace(/×/g,'*').replace(/÷/g,'/').replace(/\s+/g,'');
+}
+function calculatorDisplayExpression(){
+  return String(calculatorExpression||'').replace(/\*/g,'×').replace(/\//g,'÷');
+}
+function calculatorHasOperator(){return /[+\-*/]/.test(calculatorExpression);}
+function syncCalculatorInput(){
+  if(activeCalculatorInput&&activeCalculatorInput.isConnected)activeCalculatorInput.value=calculatorDisplayExpression();
+}
 function renderAmountCalculator(){
   if(!activeCalculatorInput)return;
   const modal=activeCalculatorInput.closest('.modal');
   const root=modal?$('#modalRoot'):$('#appRoot');
   if(!root)return;
   const backdrop=modal?modal.closest('.modal-backdrop'):null;
-  let preview='';
-  if(calculatorExpression){try{const result=evaluateCalculatorExpression(calculatorExpression);preview=result===null?'':String(result);}catch(_){preview='';}}
   let dock=root.querySelector('.amount-calculator-dock');
   if(!dock){dock=document.createElement('div');dock.className='amount-calculator-dock';dock.setAttribute('role','region');dock.setAttribute('aria-label','金額計算機');root.appendChild(dock);}
-  const keys=[['7','8','9','/'],['4','5','6','*'],['1','2','3','-'],['0','.','C','+'],['⌫','=']];
-  dock.innerHTML=`<div class="amount-calculator-inner"><div class="amount-calculator-display"><div class="amount-calculator-expression">${esc(calculatorDisplayExpression())}</div><div class="amount-calculator-result">${preview!==''?esc(preview):'—'}</div></div><div class="amount-calculator-grid">${keys.flat().map(key=>`<button type="button" class="amount-calculator-key ${['/','*','-','+'].includes(key)?'operator':''} ${['C','⌫'].includes(key)?'utility':''} ${key==='='?'equals':''}" data-calc-key="${esc(key)}">${key==='/'?'÷':key==='*'?'×':key==='-'?'−':key==='C'?'清除':key==='⌫'?'退格':key}</button>`).join('')}</div><div class="amount-calculator-actions"><button type="button" class="amount-calculator-cancel" data-calc-action="cancel">取消</button><button type="button" class="amount-calculator-done" data-calc-action="done">完成並帶入金額</button></div></div>`;
+  const keys=[
+    ['÷','operator'],['×','operator'],['−','operator'],['+','operator'],
+    ['7',''],['8',''],['9',''],['C','utility'],
+    ['4',''],['5',''],['6',''],['⌫','utility'],
+    ['1',''],['2',''],['3',''],
+    ['00',''],['0',''],['.',''],
+    ['done','equals']
+  ];
+  const doneLabel=calculatorHasOperator()&&!calculatorEvaluated?'＝':'完成';
+  dock.innerHTML=`<div class="amount-calculator-inner"><div class="amount-calculator-grid">${keys.map(([key,kind])=>{
+    const label=key==='done'?doneLabel:key;
+    return `<button type="button" class="amount-calculator-key ${kind}" data-calc-key="${key}" ${key==='done'?'aria-label="'+doneLabel+'"':''}>${label}</button>`;
+  }).join('')}</div></div>`;
   if(backdrop)backdrop.classList.add('calculator-visible');
 }
 function showAmountCalculator(input){
   if(!input||!input.isConnected)return;
   const modal=input.closest('.modal'),root=modal?$('#modalRoot'):$('#appRoot');
   if(activeCalculatorInput===input&&root?.querySelector('.amount-calculator-dock'))return;
-  activeCalculatorInput=input;calculatorExpression=String(input.value??'').trim();
+  if(activeCalculatorInput&&activeCalculatorInput!==input)hideAmountCalculator(true);
+  activeCalculatorInput=input;
+  calculatorInitialValue=String(input.value??'');
+  calculatorExpression=normalizeCalculatorInput(input.value);
+  calculatorEvaluated=false;
   if(input.dataset.moneyManual!=='true')input.setAttribute('inputmode','none');
+  syncCalculatorInput();
   renderAmountCalculator();
   if(modal){requestAnimationFrame(()=>{if(!activeCalculatorInput||activeCalculatorInput!==input)return;const field=input.closest('.field')||input;const top=field.getBoundingClientRect().top-modal.getBoundingClientRect().top+modal.scrollTop;modal.scrollTo({top:Math.max(0,top-22),behavior:'smooth'});});}
 }
-function hideAmountCalculator(){
+function hideAmountCalculator(restoreOriginal=false){
   const modalRoot=$('#modalRoot'),appRoot=$('#appRoot');
+  if(restoreOriginal&&activeCalculatorInput&&activeCalculatorInput.isConnected)activeCalculatorInput.value=calculatorInitialValue;
   modalRoot?.querySelector('.amount-calculator-dock')?.remove();
   appRoot?.querySelector('.amount-calculator-dock')?.remove();
   modalRoot?.querySelector('.modal-backdrop')?.classList.remove('calculator-visible');
-  activeCalculatorInput=null;calculatorExpression='';
+  activeCalculatorInput=null;calculatorExpression='';calculatorInitialValue='';calculatorEvaluated=false;
 }
 function pressCalculatorKey(key){
-  if(key==='C'){calculatorExpression='';}
-  else if(key==='⌫'){calculatorExpression=calculatorExpression.slice(0,-1);}
-  else if(key==='='){
-    try{const result=evaluateCalculatorExpression(calculatorExpression);if(result!==null)calculatorExpression=String(result);}
-    catch(err){showToast(err.message);return;}
+  if(!activeCalculatorInput)return;
+  if(key==='done'){
+    if(calculatorHasOperator()&&!calculatorEvaluated){
+      try{
+        const result=evaluateCalculatorExpression(calculatorExpression);
+        if(result===null)return;
+        calculatorExpression=String(result);
+        calculatorEvaluated=true;
+        syncCalculatorInput();
+        renderAmountCalculator();
+      }catch(err){showToast(err.message);}
+      return;
+    }
+    finishAmountCalculator(true);
+    return;
+  }
+  if(key==='C'){
+    calculatorExpression='';calculatorEvaluated=false;
+  }else if(key==='⌫'){
+    calculatorExpression=calculatorExpression.slice(0,-1);calculatorEvaluated=false;
   }else{
     if(calculatorExpression.length>=120){showToast('算式太長，請分段計算。');return;}
+    if(calculatorEvaluated){
+      if(/^\d$/.test(key)||key==='00'||key==='.')calculatorExpression='';
+      calculatorEvaluated=false;
+    }
     const mapped=key==='×'?'*':key==='÷'?'/':key==='−'?'-':key;
     calculatorExpression+=mapped;
   }
+  syncCalculatorInput();
   renderAmountCalculator();
 }
 function finishAmountCalculator(commit=true){
@@ -465,7 +504,7 @@ function finishAmountCalculator(commit=true){
     input.dispatchEvent(new Event('input',{bubbles:true}));
     input.dispatchEvent(new Event('change',{bubbles:true}));
   }
-  hideAmountCalculator();
+  hideAmountCalculator(!commit);
   return true;
 }
 function validateMoneyFields(form){
@@ -616,6 +655,13 @@ function routeSnapshot() {
 function pushRouteHistory() {
   try { history.pushState(routeSnapshot(), '', location.href); } catch (_) {}
 }
+function replaceRouteHistory() {
+  try {
+    const current=history.state;
+    if(current?.__studioRootGuard)history.replaceState({...current,...routeSnapshot()},'',location.href);
+    else if(current?.__studioRoute)history.replaceState(routeSnapshot(),'',location.href);
+  } catch (_) {}
+}
 function pushRootExitGuard(route=routeSnapshot()) {
   const guardState={__studioRootGuard:true,...route};
   try {
@@ -634,9 +680,11 @@ function initializeAppHistory() {
   } catch (_) {}
 }
 function restoreRoute(route) {
-  if(!route || route.__studioRootGuard) {
+  if(!route) {
     currentPage='home';currentChildId=null;showArchived=false;childTab='ledger';selectedMonth=thisMonth();
+    analysisChildId='*';analysisMonth=thisMonth();analysisStartMonth=buildAnalysisMonths(analysisMonth,6)[0];analysisEndMonth=analysisMonth;
   } else {
+    // 根頁防護點也保存完整路由快照，返回孩童明細時才能恢復收托中／已離托的正確列表。
     currentPage=route.page||'home';currentChildId=route.childId||null;
     childTab=route.childTab||'ledger';selectedMonth=route.selectedMonth||thisMonth();
     showArchived=!!route.showArchived;analysisChildId=route.analysisChildId||'*';analysisMonth=route.analysisMonth||thisMonth();analysisStartMonth=route.analysisStartMonth||buildAnalysisMonths(analysisMonth,6)[0];analysisEndMonth=route.analysisEndMonth||analysisMonth;
@@ -918,7 +966,7 @@ function navigateSiblingChild(direction){
   if(activeCalculatorInput&&!finishAmountCalculator(true))return false;
   currentChildId=next.id;
   currentPage='home';
-  pushRouteHistory();
+  replaceRouteHistory();
   render();
   window.scrollTo(0,0);
   return true;
@@ -961,15 +1009,17 @@ function renderChild(child) {
   else if(childTab==='month') body=renderMonth(child,records);
   else body=renderNotes(child);
   shell(`
-    <section class="panel">
-      <div class="section-head"><div style="width:100%"><button class="soft small" data-action="back-home">← 返回孩童列表</button><div class="child-switcher"><button type="button" class="child-switch-arrow" data-action="child-prev" ${previousChild?'':'disabled'} aria-label="上一位孩童" title="上一位孩童">‹</button><div class="child-switch-name"><h2>🧸 ${esc(child.name)}${child.status==='archived'?' <span class="subtle">（已離托）</span>':''}</h2><div class="subtle">第 ${Math.max(0,childIndex)+1} 位／共 ${siblingChildren.length} 位</div></div><button type="button" class="child-switch-arrow" data-action="child-next" ${nextChild?'':'disabled'} aria-label="下一位孩童" title="下一位孩童">›</button></div><div class="subtle">個別收支、禮金與照顧記事</div></div></div>
+    <section class="panel child-detail-panel">
+      <div style="margin-bottom:10px"><button class="soft small" data-action="back-home">← 返回孩童列表</button></div>
+      <div class="child-switcher"><button type="button" class="child-switch-arrow" data-action="child-prev" ${previousChild?'':'disabled'} aria-label="上一位孩童" title="上一位孩童">‹</button><div class="child-switch-name"><h2>🧸 ${esc(child.name)}${child.status==='archived'?' <span class="subtle">（已離托）</span>':''}</h2><div class="subtle">第 ${Math.max(0,childIndex)+1} 位／共 ${siblingChildren.length} 位</div></div><button type="button" class="child-switch-arrow" data-action="child-next" ${nextChild?'':'disabled'} aria-label="下一位孩童" title="下一位孩童">›</button></div>
+      <div class="subtle" style="margin:0 0 12px">個別收支、禮金與照顧記事</div>
       ${renderChildProfileSummary(child)}
       ${renderChildMonthControl()}
       <div class="summary-grid"><div class="summary-card"><span>${periodText}收入</span><strong class="income">${money(filteredTotals.income)}</strong></div><div class="summary-card"><span>${periodText}支出／退費</span><strong class="expense">${money(filteredTotals.expense)}</strong></div><div class="summary-card"><span>${periodText}收入淨額</span><strong class="net">${money(filteredTotals.net)}</strong></div></div>
       <div class="tab-row">${tabs.map(([key,label])=>`<button class="tab ${childTab===key?'active':''}" data-action="child-tab" data-tab="${key}">${label}</button>`).join('')}</div>
       ${body}
+      <div class="child-management-section"><hr class="divider"><div class="section-head"><h3>孩童資料管理</h3></div><div class="toolbar">${child.status==='archived'?`<button class="secondary" data-action="restore-child" data-id="${esc(child.id)}">恢復收托</button>`:`<button class="danger" data-action="archive-child" data-id="${esc(child.id)}">設為已離托</button>`}<button class="danger small" data-action="delete-child" data-id="${esc(child.id)}">永久刪除孩童</button></div><p class="helper">設為已離托不會刪除任何收入、支出或簡易記事；日後可從「已離托」名單恢復。永久刪除前，必須先刪除該孩童所有收支及簡易記事紀錄；只要仍有任何紀錄，系統就會阻止刪除。</p></div>
     </section>
-    <section class="panel"><div class="section-head"><h3>孩童資料管理</h3></div><div class="toolbar">${child.status==='archived'?`<button class="secondary" data-action="restore-child" data-id="${esc(child.id)}">恢復收托</button>`:`<button class="danger" data-action="archive-child" data-id="${esc(child.id)}">設為已離托</button>`}<button class="danger small" data-action="delete-child" data-id="${esc(child.id)}">永久刪除孩童</button></div><p class="helper">設為已離托不會刪除任何收入、支出或簡易記事；日後可從「已離托」名單恢復。永久刪除前，必須先刪除該孩童所有收支及簡易記事紀錄；只要仍有任何紀錄，系統就會阻止刪除。</p></section>
   `);
 }
 function renderChildProfileSummary(child){
@@ -1420,12 +1470,12 @@ async function handleAction(action,el) {
   if(action==='child-prev'||action==='child-next'){
     navigateSiblingChild(action==='child-prev'?-1:1);return;
   }
-  if(action==='child-prev-month'){selectedMonth=shiftMonthValue(selectedMonth==='all'?thisMonth():selectedMonth,-1);render();return;}
-  if(action==='child-next-month'){selectedMonth=shiftMonthValue(selectedMonth==='all'?thisMonth():selectedMonth,1);render();return;}
-  if(action==='child-current-month'){selectedMonth=thisMonth();render();return;}
-  if(action==='child-all-months'){selectedMonth='all';render();return;}
-  if(action==='show-active'){showArchived=false;currentPage='home';renderHome();return;}
-  if(action==='show-archived'){showArchived=true;currentPage='home';renderHome();return;}
+  if(action==='child-prev-month'){selectedMonth=shiftMonthValue(selectedMonth==='all'?thisMonth():selectedMonth,-1);replaceRouteHistory();render();return;}
+  if(action==='child-next-month'){selectedMonth=shiftMonthValue(selectedMonth==='all'?thisMonth():selectedMonth,1);replaceRouteHistory();render();return;}
+  if(action==='child-current-month'){selectedMonth=thisMonth();replaceRouteHistory();render();return;}
+  if(action==='child-all-months'){selectedMonth='all';replaceRouteHistory();render();return;}
+  if(action==='show-active'){showArchived=false;currentPage='home';replaceRouteHistory();renderHome();return;}
+  if(action==='show-archived'){showArchived=true;currentPage='home';replaceRouteHistory();renderHome();return;}
   if(action==='settlement'){analysisMonth=el.dataset.month||thisMonth();currentPage='settlement';pushRouteHistory();renderSettlement();return;}
   if(action==='settlement-rules'){settlementRulesForm();return;}
   if(action==='open-settlement-month'){analysisMonth=el.dataset.month||thisMonth();renderSettlement();return;}
@@ -1465,8 +1515,18 @@ async function handleAction(action,el) {
     analysisMonth=month;renderSettlement();showToast('代墊明細已刪除');return;
   }
   if(action==='analysis'){analysisChildId='*';analysisMonth=thisMonth();analysisStartMonth=buildAnalysisMonths(thisMonth(),6)[0];analysisEndMonth=thisMonth();currentChildId=null;currentPage='analysis';pushRouteHistory();renderAnalysis();return;}
-  if(action==='open-child'){currentChildId=id;currentPage='home';childTab='ledger';selectedMonth=thisMonth();pushRouteHistory();render();return;}
-  if(action==='back-home'){if(history.length>1){history.back();}else{currentChildId=null;currentPage='home';showArchived=false;renderHome();}return;}
+  if(action==='open-child'){
+    replaceRouteHistory();
+    currentChildId=id;currentPage='home';childTab='ledger';selectedMonth=thisMonth();pushRouteHistory();render();window.scrollTo(0,0);return;
+  }
+  if(action==='back-home'){
+    if(currentChildId&&currentPage==='home'){
+      if(history.state?.__studioRoute&&history.state.childId){history.back();}
+      else{currentChildId=null;currentPage='home';replaceRouteHistory();renderHome();window.scrollTo(0,0);}
+    }else if(history.length>1){history.back();}
+    else{currentChildId=null;currentPage='home';showArchived=false;renderHome();}
+    return;
+  }
   if(action==='add-child'){childForm();return;}
   if(action==='edit-child'){const c=state.children.find(x=>x.id===id);if(c)childForm(c);return;}
   if(action==='archive-child'||action==='restore-child'){
@@ -1493,7 +1553,7 @@ async function handleAction(action,el) {
     currentChildId=null;currentPage='home';showArchived=c.status==='archived';
     renderHome();showToast('孩童資料已永久刪除');return;
   }
-  if(action==='child-tab'){childTab=el.dataset.tab;if(childTab==='month'&&selectedMonth==='all')selectedMonth=thisMonth();pushRouteHistory();render();return;}
+  if(action==='child-tab'){childTab=el.dataset.tab;if(childTab==='month'&&selectedMonth==='all')selectedMonth=thisMonth();replaceRouteHistory();render();return;}
   if(action==='add-transaction'){transactionForm(el.dataset.type||'income');return;}
   if(action==='edit-transaction'){const r=state.transactions.find(x=>x.id===id);if(r)transactionForm(r.type,r);return;}
   if(action==='delete-transaction'){
@@ -1570,7 +1630,10 @@ async function handleAction(action,el) {
 }
 
 async function handleFormSubmit(form) {
-  if(activeCalculatorInput&&form.contains(activeCalculatorInput)&&!finishAmountCalculator(true))return;
+  if(activeCalculatorInput&&form.contains(activeCalculatorInput)){
+    showToast(calculatorHasOperator()&&!calculatorEvaluated?'請先按計算機「＝」計算，再按「完成」帶入金額。':'請先按計算機「完成」將金額帶入欄位，再儲存。');
+    return;
+  }
   validateMoneyFields(form);
   const fd=new FormData(form);const data=Object.fromEntries(fd.entries());
   if(form.dataset.form==='advance'){
@@ -1710,6 +1773,17 @@ $('#appRoot').addEventListener('touchend',e=>{
 },{passive:true});
 $('#appRoot').addEventListener('touchcancel',()=>{childSwipeStart=null;},{passive:true});
 
+let childHeaderLastScrollY=window.scrollY||0;
+window.addEventListener('scroll',()=>{
+  const y=window.scrollY||document.documentElement.scrollTop||0;
+  const switcher=$('#appRoot .child-switcher');
+  if(currentPage!=='home'||!currentChildId||!switcher){childHeaderLastScrollY=y;return;}
+  const delta=y-childHeaderLastScrollY;
+  if(delta>1)switcher.classList.add('is-sticky');
+  else if(delta< -1)switcher.classList.remove('is-sticky');
+  childHeaderLastScrollY=y;
+},{passive:true});
+
 $('#appRoot').addEventListener('click', async e=>{
   const target=e.target.closest('[data-action]');if(!target)return;
   if(target.dataset.action==='close-modal'&&e.target.closest('.modal'))return;
@@ -1735,20 +1809,18 @@ $('#modalRoot').addEventListener('click', async e=>{
 document.addEventListener('focusin',e=>{
   const input=e.target.closest('[data-money-input]');
   if(input){showAmountCalculator(input);return;}
-  if(e.target.matches('input,select,textarea')&&!e.target.closest('.amount-calculator-dock'))hideAmountCalculator();
+  if(e.target.matches('input,select,textarea')&&!e.target.closest('.amount-calculator-dock'))hideAmountCalculator(true);
 });
 document.addEventListener('click',e=>{
   const input=e.target.closest('[data-money-input]');
   if(input){showAmountCalculator(input);return;}
 });
 document.addEventListener('input',e=>{
-  if(e.target===activeCalculatorInput){calculatorExpression=String(e.target.value||'');renderAmountCalculator();}
+  if(e.target===activeCalculatorInput){calculatorExpression=normalizeCalculatorInput(e.target.value);calculatorEvaluated=false;syncCalculatorInput();renderAmountCalculator();}
 });
 document.addEventListener('click',e=>{
   const key=e.target.closest('[data-calc-key]');
-  if(key){e.preventDefault();pressCalculatorKey(key.dataset.calcKey);return;}
-  const action=e.target.closest('[data-calc-action]');
-  if(action){e.preventDefault();if(action.dataset.calcAction==='done')finishAmountCalculator(true);else if(action.dataset.calcAction==='cancel')finishAmountCalculator(false);}
+  if(key){e.preventDefault();pressCalculatorKey(key.dataset.calcKey);}
 });
 document.addEventListener('submit',async e=>{
   if(e.target.id==='modalForm'){
@@ -1762,7 +1834,7 @@ document.addEventListener('submit',async e=>{
 
 document.addEventListener('change',async e=>{
   if(e.target.id==='homeMonthPicker'&&isValidMonthValue(e.target.value)){homeOverviewMonth=e.target.value;saveHomeOverviewMonth();renderHome();}
-  if(e.target.id==='childMonthPicker'&&isValidMonthValue(e.target.value)){selectedMonth=e.target.value;render();}
+  if(e.target.id==='childMonthPicker'&&isValidMonthValue(e.target.value)){selectedMonth=e.target.value;replaceRouteHistory();render();}
   if(e.target.id==='analysisScope'){analysisChildId=e.target.value;renderAnalysis();}
   if(e.target.id==='analysisStartMonth'){analysisStartMonth=e.target.value||buildAnalysisMonths(thisMonth(),6)[0];if(analysisStartMonth>analysisEndMonth)analysisEndMonth=analysisStartMonth;renderAnalysis();}
   if(e.target.id==='analysisEndMonth'){analysisEndMonth=e.target.value||thisMonth();if(analysisEndMonth<analysisStartMonth)analysisStartMonth=analysisEndMonth;renderAnalysis();}
