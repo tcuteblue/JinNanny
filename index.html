@@ -962,13 +962,19 @@ function navigateSiblingChild(direction){
   const index=siblings.findIndex(c=>String(c.id)===String(currentChildId));
   const next=siblings[index+(direction<0?-1:1)];
   if(!next)return false;
-  // 孩童切換只變更孩童，不改月份或目前分頁；計算機若正在輸入，先完成輸入。
+  // 切換孩童時保留目前捲動位置；若姓名列已置頂，切換後仍維持置頂，方便連續切換。
   if(activeCalculatorInput&&!finishAmountCalculator(true))return false;
+  const scrollY=window.scrollY||document.documentElement.scrollTop||0;
+  const keepHeaderSticky=!!$('#appRoot .child-switcher')?.classList.contains('is-sticky');
   currentChildId=next.id;
   currentPage='home';
   replaceRouteHistory();
   render();
-  window.scrollTo(0,0);
+  const nextSwitcher=$('#appRoot .child-switcher');
+  if(keepHeaderSticky&&nextSwitcher)nextSwitcher.classList.add('is-sticky');
+  // 新孩童的內容高度可能不同，延後校正捲動基準，避免瀏覽器自動調整捲動位置時誤判為使用者下滑。
+  childHeaderLastScrollY=scrollY;
+  childHeaderIgnoreScrollUntil=Date.now()+220;
   return true;
 }
 function childRecords(childId, month='') {
@@ -1774,13 +1780,19 @@ $('#appRoot').addEventListener('touchend',e=>{
 $('#appRoot').addEventListener('touchcancel',()=>{childSwipeStart=null;},{passive:true});
 
 let childHeaderLastScrollY=window.scrollY||0;
+let childHeaderIgnoreScrollUntil=0;
 window.addEventListener('scroll',()=>{
   const y=window.scrollY||document.documentElement.scrollTop||0;
   const switcher=$('#appRoot .child-switcher');
   if(currentPage!=='home'||!currentChildId||!switcher){childHeaderLastScrollY=y;return;}
+  // 切換孩童後短暫忽略瀏覽器因內容高度改變而產生的自動捲動，避免置頂狀態被誤解除。
+  if(Date.now()<childHeaderIgnoreScrollUntil){
+    childHeaderLastScrollY=y;
+    return;
+  }
   const delta=y-childHeaderLastScrollY;
-  if(delta>1)switcher.classList.add('is-sticky');
-  else if(delta< -1)switcher.classList.remove('is-sticky');
+  if(delta>2)switcher.classList.add('is-sticky');
+  else if(delta< -2)switcher.classList.remove('is-sticky');
   childHeaderLastScrollY=y;
 },{passive:true});
 
